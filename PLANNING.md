@@ -72,7 +72,7 @@ how they look is checked by you with screenshots.
   dialog, empty-queue warning before saving; one-off posts from a queue or new text/quote/file,
   edit and cancel until posting starts). DB: update_slot, get_slot, update/cancel/get fixed post;
   items planned for a one-off post are no longer taken by weekly times. Owner's test passed.
-- [ ] 8. **Upcoming:** the next 14 days from the planner, grouped by day, with "Skip this one",
+- [x] 8. **Upcoming:** the next 14 days from the planner, grouped by day, with "Skip this one",
   "Post now" and "Edit slot"; below it, recent posts with links to Facebook and failures with
   the reason. Scheduler additions: skip an occurrence, post an occurrence now.
   *Verify:* tests that skip and post-now affect only that occurrence and never post twice;
@@ -81,7 +81,7 @@ how they look is checked by you with screenshots.
   Skip this one + Undo skip, Post now, Edit…, Preview…; Recently: posted with an "open on Facebook"
   link, failures with the reason, skips with why). `scheduler.py`: skip_occurrence, undo_skip,
   post_now (claims that occurrence with the item shown, in one locked transaction, so it can't
-  post twice); the engine checks at once after Post now. Waiting on your test.
+  post twice); the engine checks at once after Post now. Owner's test passed.
 - [ ] 9. **Activity + Settings:** Activity: the event log (filter "needs me"), unread badge on
   the sidebar, mark all seen, open the log folder. Settings: branding with a live quote-card
   preview, open the backgrounds folder, start with Windows (HKCU Run entry), notify on every

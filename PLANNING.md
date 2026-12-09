@@ -19,14 +19,14 @@ how they look is checked by you with screenshots.
   SQLite switched to WAL mode with a busy timeout so two threads can share the database.
   *Verify:* offscreen tests open every screen; CI green; you start it and send a screenshot.
   *Done (code, v0.8.0):* `itposts.app` package (window, screens, single.py, icon); owner's test on Windows passed (window shown).
-- [ ] 2. **Background posting + tray:** the scheduler in a worker thread (ticks every 30 s,
+- [x] 2. **Background posting + tray:** the scheduler in a worker thread (ticks every 30 s,
   holds the run lock), events → Qt signals; tray icon with Open / Pause posting / Quit; closing
   the window keeps posting in the tray; tray notifications replace the PowerShell pop-up; Home
   screen shows "Posting is on/paused", the next 5 posts (planner) and unseen alerts.
   *Verify:* tests with a fake clock and fake Facebook (a due post is published from the thread,
   pause stops it, quit releases the lock); you leave it in the tray and a test slot posts.
   *Done (code, v0.9.0):* `app/engine.py` (worker thread, pause kept in the DB, resume skips the
-  paused times, waits while `itposts run` holds the lock), `app/tray.py`, Home screen; waiting on your test.
+  paused times, waits while `itposts run` holds the lock), `app/tray.py`, Home screen; owner's test passed.
 - [ ] 3. **Pages screen:** list of connected Pages with health (OK / problem + reason, checked
   in a worker), switch a Page on/off, "Check again", "Reconnect", remove a Page (keeps history).
   *Verify:* tests with FakeGraph for OK, expired and wrong-app tokens; you see your Page as OK.

@@ -15,11 +15,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from itposts.app.base import Placeholder, Screen, fit_rows, label, plain_list
+from itposts.app.activity import ActivityScreen
+from itposts.app.base import Screen, fit_rows, label, plain_list
 from itposts.app.context import AppContext
 from itposts.app.library_screen import LibraryScreen
 from itposts.app.pages import PagesScreen
 from itposts.app.schedule import ScheduleScreen
+from itposts.app.settings_screen import SettingsScreen
 from itposts.app.upcoming import UpcomingScreen
 from itposts.events import ATTENTION, TITLES, EventKind
 from itposts.planner import plan_ahead
@@ -40,6 +42,7 @@ class HomeScreen(Screen):
     LOOK_AHEAD = timedelta(days=14)
 
     pause_requested = Signal(bool)     # True = pause, False = resume
+    seen_changed = Signal()            # "Mark as seen": the sidebar count changes
 
     def __init__(self, store, ctx: AppContext | None = None, parent: QWidget | None = None):
         super().__init__(store, ctx, parent)
@@ -126,18 +129,7 @@ class HomeScreen(Screen):
     def mark_seen(self) -> None:
         self.store.mark_events_seen()
         self.refresh()
-
-
-class ActivityScreen(Placeholder):
-    title = "Activity"
-    subtitle = "Everything that happened: posts, problems and reminders."
-    coming = "Coming in task 9."
-
-
-class SettingsScreen(Placeholder):
-    title = "Settings"
-    subtitle = "Branding for quote cards, starting with Windows, notifications."
-    coming = "Coming in task 9."
+        self.seen_changed.emit()
 
 
 SCREENS: list[tuple[str, type[Screen]]] = [

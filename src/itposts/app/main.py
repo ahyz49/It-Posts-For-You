@@ -7,7 +7,7 @@ import sys
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 
-from itposts import APP_NAME, __version__, paths
+from itposts import APP_NAME, __version__, paths, startup
 from itposts.app.engine import PostingEngine
 from itposts.app.single import SingleInstance, ask_running_copy_to_show, server_name
 from itposts.app.tray import Tray
@@ -42,9 +42,14 @@ def main(argv: list[str] | None = None) -> int:
     app.setQuitOnLastWindowClosed(False)      # closing the window leaves posting running in the tray
     tray = Tray(window, engine, quit_app=app.quit)
     engine.start()
-    window.show()
-    if not store.list_pages():                # first start: connect a Page before anything else
-        QTimer.singleShot(400, window.open_wizard)
+    startup.sync(paths.Settings.load().start_with_windows)   # keeps the sign-in entry up to date
+    args = sys.argv[1:] if argv is None else argv[1:]
+    if startup.BACKGROUND in args and tray.available and store.list_pages():
+        log.info("started in the tray (signed in to Windows)")    # the window opens from the tray
+    else:
+        window.show()
+        if not store.list_pages():            # first start: connect a Page before anything else
+            QTimer.singleShot(400, window.open_wizard)
     try:
         return app.exec()
     finally:

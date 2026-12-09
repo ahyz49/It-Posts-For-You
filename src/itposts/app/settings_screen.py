@@ -1,0 +1,199 @@
+"""Settings screen: the quote-card look (with a live preview), start with Windows, pop-ups, about.
+
+Every change is saved at once to settings.json; nothing secret is kept there.
+"""
+
+from __future__ import annotations
+
+import io
+from dataclasses import replace
+
+import shiboken6
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QImage, QPixmap
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from itposts import APP_NAME, __version__, paths, startup
+from itposts.app.activity import open_folder
+from itposts.app.background import run_in_background
+from itposts.app.base import Screen, label
+from itposts.app.context import AppContext
+from itposts.cards import Brand, quote_seed, render_quote
+from itposts.cli_plan import backgrounds
+from itposts.log import get_logger
+
+log = get_logger()
+
+SAMPLE = "Small steps every day add up to big results."
+PREVIEW_HEIGHT = 420
+BRAND_FIELDS = ("brand_monogram", "brand_name", "brand_watermark")
+
+
+def card_image(brand: Brand) -> QImage:
+    """The sample quote card, as a QImage (safe to make off the window's thread)."""
+    img = render_quote(SAMPLE, brand=brand, backgrounds=backgrounds(), index=quote_seed(SAMPLE))
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, "JPEG", quality=88)
+    q = QImage.fromData(buf.getvalue())
+    return q.scaledToHeight(PREVIEW_HEIGHT, Qt.TransformationMode.SmoothTransformation)
+
+
+class SettingsScreen(Screen):
+    title = "Settings"
+    subtitle = "How quote cards look, starting with Windows, and pop-ups. Changes are saved at once."
+
+    def __init__(self, store, ctx: AppContext | None = None, parent: QWidget | None = None):
+        super().__init__(store, ctx, parent)
+        self._gen = 0
+        self.rendering = 0
+        s = paths.Settings.load()
+
+        row = QHBoxLayout()
+        # left: branding
+        brand = QGroupBox("Quote cards")
+        bform = QFormLayout(brand)
+        self.monogram = QLineEdit(s.brand_monogram)
+        self.monogram.setMaxLength(3)
+        self.monogram.setPlaceholderText("1–3 letters, e.g. AH")
+        self.name = QLineEdit(s.brand_name)
+        self.name.setPlaceholderText("e.g. Ahmad Hussain")
+        self.watermark = QLineEdit(s.brand_watermark)
+        self.watermark.setPlaceholderText("e.g. Follow for daily motivation")
+        bform.addRow("Letters in the gold ring", self.monogram)
+        bform.addRow("Name under them", self.name)
+        bform.addRow("Small line at the bottom", self.watermark)
+        bform.addRow(label("All optional: leave a box empty to leave that part off the card.", "hint"))
+        bg = QHBoxLayout()
+        self.backgrounds_button = QPushButton("Open backgrounds folder")
+        self.backgrounds_note = label("", "hint")
+        bg.addWidget(self.backgrounds_button)
+        bg.addWidget(self.backgrounds_note, 1)
+        bform.addRow(bg)
+        row.addWidget(brand, 1)
+
+        right = QVBoxLayout()
+        self.preview = QLabel()
+        self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview.setMinimumSize(int(PREVIEW_HEIGHT * 1080 / 1350), PREVIEW_HEIGHT)
+        right.addWidget(self.preview)
+        self.preview_note = label("Preview of a quote card in the feed", "hint")
+        self.preview_note.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        right.addWidget(self.preview_note)
+        row.addLayout(right)
+        self.layout_.addLayout(row)
+
+        # running
+        running = QGroupBox("Running")
+        rbox = QVBoxLayout(running)
+        self.start_with_windows = QCheckBox("Start with Windows (in the tray, when you sign in)")
+        self.start_with_windows.setChecked(s.start_with_windows)
+        rbox.addWidget(self.start_with_windows)
+        self.start_note = label("Posts only go out while the app is running, so this is best left on."
+                                if startup.available() else
+                                "Only on Windows: this computer doesn't support it.", "hint")
+        rbox.addWidget(self.start_note)
+        self.start_with_windows.setEnabled(startup.available())
+        self.notify_on_post = QCheckBox("Show a pop-up for every post that goes out")
+        self.notify_on_post.setChecked(s.notify_on_post)
+        rbox.addWidget(self.notify_on_post)
+        rbox.addWidget(label("Problems (a failed post, an empty queue, a Page to reconnect) always get "
+                             "a pop-up.", "hint"))
+        self.layout_.addWidget(running)
+
+        about = QGroupBox("About")
+        abox = QHBoxLayout(about)
+        abox.addWidget(QLabel(f"{APP_NAME} {__version__}"), 1)
+        self.data_button = QPushButton("Open data folder")
+        self.data_button.setToolTip(str(paths.app_dir()))
+        abox.addWidget(self.data_button)
+        self.layout_.addWidget(about)
+        self.layout_.addStretch(1)
+
+        self._redraw = QTimer(self)               # wait for a pause in typing before redrawing
+        self._redraw.setSingleShot(True)
+        self._redraw.setInterval(400)
+        self._redraw.timeout.connect(self.render_preview)
+        for box in (self.monogram, self.name, self.watermark):
+            box.textChanged.connect(self._brand_changed)
+        self.start_with_windows.toggled.connect(self._start_toggled)
+        self.notify_on_post.toggled.connect(lambda on: self._save(notify_on_post=on))
+        self.backgrounds_button.clicked.connect(lambda: self.open_folder(paths.backgrounds_dir()))
+        self.data_button.clicked.connect(lambda: self.open_folder(paths.app_dir()))
+        self.refresh()
+        self._drawn = False
+
+    def showEvent(self, event) -> None:  # noqa: N802 - Qt's name
+        super().showEvent(event)
+        if not self._drawn:                       # drawn when first looked at, not at start-up
+            self._drawn = True
+            self.render_preview()
+
+    def open_folder(self, path) -> None:      # tests replace this
+        open_folder(path)
+
+    def refresh(self) -> None:
+        n = len(backgrounds())
+        self.backgrounds_note.setText(f"{n} photo(s) used behind quote cards." if n else
+                                      "Empty: a background is drawn. Put your own photos there to use them.")
+        if startup.available():
+            self.start_with_windows.blockSignals(True)
+            self.start_with_windows.setChecked(paths.Settings.load().start_with_windows and startup.enabled())
+            self.start_with_windows.blockSignals(False)
+
+    # saving ---------------------------------------------------------------------------
+    def _save(self, **changes) -> None:
+        s = replace(paths.Settings.load(), **changes)   # reload: the wizard may have saved meanwhile
+        s.save()
+        log.info("settings changed: %s", ", ".join(changes))
+
+    def brand(self) -> Brand:
+        return Brand.from_settings(replace(paths.Settings.load(), brand_monogram=self.monogram.text().strip(),
+                                           brand_name=self.name.text().strip(),
+                                           brand_watermark=self.watermark.text().strip()))
+
+    def _brand_changed(self) -> None:
+        self._save(brand_monogram=self.monogram.text().strip(), brand_name=self.name.text().strip(),
+                   brand_watermark=self.watermark.text().strip())
+        self._redraw.start()
+
+    def _start_toggled(self, on: bool) -> None:
+        try:
+            startup.set_enabled(on)
+        except OSError as e:
+            self.tell("Start with Windows", f"Windows didn't allow the change: {e}")
+            self.refresh()
+            return
+        self._save(start_with_windows=on)
+
+    # the preview ------------------------------------------------------------------------
+    def render_preview(self) -> None:
+        self._gen += 1
+        gen, brand = self._gen, self.brand()
+        self.rendering += 1
+        run_in_background(lambda: card_image(brand), lambda img: self._rendered(gen, img),
+                          lambda e: self._render_failed(gen, e))
+
+    def _rendered(self, gen: int, img: QImage) -> None:
+        if not shiboken6.isValid(self.preview):   # the window closed meanwhile
+            return
+        self.rendering -= 1
+        if gen == self._gen:
+            self.preview.setPixmap(QPixmap.fromImage(img))
+            self.preview_note.setText("Preview of a quote card in the feed")
+
+    def _render_failed(self, gen: int, e: BaseException) -> None:
+        if not shiboken6.isValid(self.preview):
+            return
+        self.rendering -= 1
+        if gen == self._gen:
+            self.preview_note.setText(f"Couldn't draw the preview: {e}")

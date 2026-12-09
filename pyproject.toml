@@ -39,6 +39,7 @@ itposts = ["app/assets/*"]
 testpaths = ["tests"]
 addopts = "-ra"
 qt_api = "pyside6"
+faulthandler_timeout = 120   # a test stuck this long dumps every thread's stack
 
 [tool.ruff]
 line-length = 110

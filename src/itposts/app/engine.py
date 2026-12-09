@@ -22,6 +22,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt, QThread, QTimer, Signal, Slot
 
+from itposts import paths
 from itposts.db import Store, open_db
 from itposts.events import EventStream
 from itposts.log import get_logger
@@ -50,8 +51,10 @@ class PostingWorker(QObject):
     stopped = Signal()
 
     def __init__(self, db_path: Path, make_scheduler: Callable[[Store], object], lock_path: Path,
-                 interval_ms: int, clock: Callable[[], datetime]):
+                 interval_ms: int, clock: Callable[[], datetime],
+                 load_settings: Callable[[], paths.Settings] = paths.Settings.load):
         super().__init__()
+        self.load_settings = load_settings
         self.db_path, self.make_scheduler, self.lock_path = db_path, make_scheduler, lock_path
         self.interval_ms, self.clock = interval_ms, clock
         self._store: Store | None = None
@@ -87,6 +90,7 @@ class PostingWorker(QObject):
         try:
             if self._sched is None:
                 self._sched = self.make_scheduler(self._store)
+            self._stream.notify_posted = self.load_settings().notify_on_post   # Settings may change it
             self._stream.emit(self._sched.tick())
             now = self.clock()
             if self._pruned_on != now.date():

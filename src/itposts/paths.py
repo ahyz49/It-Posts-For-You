@@ -68,6 +68,7 @@ class Settings:
 
     fb_app_id: str = ""            # the user's own Facebook app (not secret)
     start_with_windows: bool = True
+    notify_on_post: bool = False   # a pop-up for every successful post (problems always get one)
     dry_run: bool = False          # render and log, but publish nothing
     check_for_updates: bool = True
     # quote-card branding (see cards.Brand)

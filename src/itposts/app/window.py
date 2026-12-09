@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from itposts import APP_NAME, __version__, paths
+from itposts.app.activity import unseen_count
 from itposts.app.context import AppContext
 from itposts.app.screens import SCREENS, STATUS_TITLES, Screen
 from itposts.app.wizard import SetupWizard
@@ -101,6 +102,8 @@ class MainWindow(QMainWindow):
         self.sidebar.currentRowChanged.connect(self._show_row)
         self.wizard = None
         self.screens["Pages"].wizard_requested.connect(self.open_wizard)
+        self.screens["Activity"].seen_changed.connect(self.update_badge)
+        self.screens["Home"].seen_changed.connect(self.update_badge)
 
         body = QWidget()
         row = QHBoxLayout(body)
@@ -119,6 +122,7 @@ class MainWindow(QMainWindow):
         self._minute.setInterval(60_000)
         self._minute.timeout.connect(self._refresh_current)
         self._minute.start()
+        self.update_badge()
 
     # setup wizard ---------------------------------------------------------------
     def open_wizard(self) -> None:
@@ -155,6 +159,13 @@ class MainWindow(QMainWindow):
     def _refresh_current(self) -> None:
         if self.isVisible():
             self.stack.currentWidget().refresh()
+        self.update_badge()
+
+    def update_badge(self) -> None:
+        """The number of new things that need the user, next to "Activity" in the sidebar."""
+        row = [n for n, _ in SCREENS].index("Activity")
+        n = unseen_count(self.store)
+        self.sidebar.item(row).setText(f"Activity  ({n})" if n else "Activity")
 
     # navigation ---------------------------------------------------------------
     def go(self, name: str) -> None:

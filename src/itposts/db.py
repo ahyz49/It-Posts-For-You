@@ -869,6 +869,12 @@ class Store:
             sql += " AND seen = 0"
         return self.conn.execute(sql + " ORDER BY at DESC, id DESC LIMIT ?", (*args, limit)).fetchall()
 
+    def count_unseen(self, kinds: Iterable[str]) -> int:
+        kinds = [str(k) for k in kinds]
+        return self.conn.execute(
+            f"SELECT COUNT(*) FROM events WHERE seen = 0 AND kind IN ({', '.join('?' * len(kinds))})",
+            kinds).fetchone()[0]
+
     def mark_events_seen(self) -> None:
         self.conn.execute("UPDATE events SET seen = 1 WHERE seen = 0")
 

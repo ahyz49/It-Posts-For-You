@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import os
 import sys
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 APP_DIR_NAME = "ITPostsForYou"
@@ -31,7 +31,7 @@ def app_dir() -> Path:
         base = Path(local) / APP_DIR_NAME
     else:
         base = Path.home() / ".local" / "share" / "itposts"
-    for sub in ("", "media", "logs"):
+    for sub in ("", "media", "logs", "backgrounds"):
         (base / sub).mkdir(parents=True, exist_ok=True)
     return base
 
@@ -48,6 +48,11 @@ def log_dir() -> Path:
     return app_dir() / "logs"
 
 
+def backgrounds_dir() -> Path:
+    """Photos to use behind quote cards (optional; without them a background is drawn)."""
+    return app_dir() / "backgrounds"
+
+
 def settings_path() -> Path:
     return app_dir() / "settings.json"
 
@@ -60,6 +65,12 @@ class Settings:
     start_with_windows: bool = True
     dry_run: bool = False          # render and log, but publish nothing
     check_for_updates: bool = True
+    # quote-card branding (see cards.Brand)
+    brand_monogram: str = ""
+    brand_name: str = ""
+    brand_watermark: str = ""
+    brand_gold_light: list[int] = field(default_factory=lambda: [245, 215, 122])
+    brand_gold_dark: list[int] = field(default_factory=lambda: [184, 134, 11])
 
     @classmethod
     def load(cls, path: Path | None = None) -> Settings:

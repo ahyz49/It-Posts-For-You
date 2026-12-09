@@ -442,6 +442,20 @@ def _fix_video(path: Path, post_type: PostType, out_dir: Path, limits: Limits) -
     return Fixed(out, plan.changes)
 
 
+def overlay_video(path: Path, layer: Path, out: Path) -> Path:
+    """Lay a transparent picture (same size as the video) over the whole video."""
+    args = ["-y", "-i", str(path), "-i", str(layer), "-filter_complex",
+            "[0:v][1:v]overlay=0:0,format=yuv420p[v]", "-map", "[v]", "-map", "0:a:0?",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-profile:v", "high",
+            "-c:a", "copy", "-movflags", "+faststart", str(out)]
+    done = _run(args)
+    if done.returncode != 0 or not out.is_file():
+        tail = " ".join(done.stderr.strip().splitlines()[-2:])
+        out.unlink(missing_ok=True)
+        raise MediaError(f"Couldn't add the text to {path.name}: {tail or 'ffmpeg failed'}")
+    return out
+
+
 def _check_result(out: Path, post_type: PostType, limits: Limits, name: str) -> None:
     """Re-read the fixed file so a fixer bug shows up here, not as a Facebook rejection."""
     info = probe(out)

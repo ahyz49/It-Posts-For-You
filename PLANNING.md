@@ -63,6 +63,15 @@
   backgrounds for feed and Story), and add a title + description overlay for photo Stories
   (readable on light and dark photos, auto-fit for long text).
   *Verify:* renders feed and Story images and overlays; tests check sizes and that long text fits.
+  *Note:* `cards.py` (quote cards: feed 1080x1350, Story 1080x1920; same quote → same background via
+  a seed from the text; optional background photos in `%LOCALAPPDATA%\ITPostsForYou\backgrounds`;
+  brand monogram/name/watermark in settings.json; legacy look kept, about 5x faster).
+  Story text: title + description on a dark fade in the lower part, clear of Facebook's top bar
+  and reply box; shrinks to fit, then cuts with "…" (title ≤3 lines, description ≤7). Videos get
+  the same text via an ffmpeg overlay. `prepare.py` runs quote card → fixer → Story text, so the
+  scheduler gets a ready PostRequest. CLI: `post-now --quote`, `fix --title/--description`,
+  `itposts quote`, `itposts brand`. 26 new tests. v0.4.0.
+  **Waiting:** owner's test (`docs/testing/04-quote-cards-and-story-text.md`).
 - [ ] 8. **Scheduler:** turns recurring slots and fixed posts into due jobs; catches up once
   after downtime; double-post protection through post history; empty queue → skip + event.
   *Verify:* tests with a fake clock covering a week, a restart, a sleep gap and an empty queue.

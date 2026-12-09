@@ -1,7 +1,7 @@
 # State
 
 - **Date:** 2026-12-09
-- **Current phase:** Phase 1, tasks 1–6 done; next is task 7 (quote cards + Story text overlay)
+- **Current phase:** Phase 1, tasks 1–6 done; task 7 built, waiting for the owner's test
 - **Last done (task 4):** Facebook connection (built on Graph API v26.0, moved to v27.0 in task 5; v21.0 is removed on 2027-01-21):
   connect flow, health check, `itposts connect / pages / check`. The owner's real-Page test passed on
   Windows: Page connected, `check` OK with no warnings. Fixed during the test (v0.1.1): the classic
@@ -13,8 +13,10 @@
   The owner's real test passed on Windows: all six types published to their Page.
 - **Last done (task 6, code):** media fixer (`media.py`, `itposts fix`, `post-now` fixes first). v0.3.0.
   The owner's real test passed on Windows (landscape video → fixed Reel, published).
-- **Waiting on owner:** nothing. (Optional: try `itposts fix` on their own phone photos/videos.)
-- **Next step:** task 7 (quote cards + Story title/description overlay).
+- **Last done (task 7, code):** quote cards + Story title/description drawn on photos and videos
+  (`cards.py`, `prepare.py`, `itposts quote / brand`, `post-now --quote`). v0.4.0.
+- **Waiting on owner:** `docs/testing/04-quote-cards-and-story-text.md`.
+- **Next step:** after that test, tick task 7; then task 8 (scheduler).
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at
   developers.facebook.com/documentation/<path>.md).

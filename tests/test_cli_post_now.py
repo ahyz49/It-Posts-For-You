@@ -1,6 +1,7 @@
 import pytest
 from fakegraph import FakeGraph
 from media_factory import photo as make_photo
+from PIL import Image
 
 from itposts import cli, db, paths
 from itposts.facebook.graph import GraphClient
@@ -92,3 +93,33 @@ def test_fix_command_saves_next_to_the_original(tmp_path, capsys):
     assert dest.is_file() and f"Saved as {dest}" in out and "blurred 9:16 background" in out
     assert cli.main(["fix", "--type", "story", "--file", str(dest)]) == 0
     assert "Nothing to fix" in capsys.readouterr().out
+
+
+def test_post_now_quote_card(setup, capsys):
+    fake, _ = setup
+    fake.on("POST", "1001/photos", {"id": "5", "post_id": "1001_10"})
+    assert cli.main(["post-now", "--page", "1001", "--type", "photo", "--quote", "Keep going.",
+                     "--title", "Monday"]) == 0
+    assert "made a quote card (1080x1350)" in capsys.readouterr().out
+    (call,) = [c for c in fake.calls if c["path"].endswith("1001/photos")]
+    assert call["form"]["message"] == "Monday"
+    assert call["files"]["source"][1][:2] == b"\xff\xd8"
+
+
+def test_fix_story_with_text(tmp_path, capsys):
+    src = make_photo(tmp_path / "pic.jpg", size=(1080, 1920))
+    assert cli.main(["fix", "--type", "story", "--file", str(src), "--title", "Hello"]) == 0
+    assert "drew the title and description on the Story" in capsys.readouterr().out
+    assert (tmp_path / "pic-story-fixed.jpg").is_file()
+
+
+def test_quote_and_brand_commands(tmp_path, capsys):
+    assert cli.main(["brand", "--monogram", "abcd", "--watermark", "Follow us"]) == 0
+    out = capsys.readouterr().out
+    assert "Monogram:  abc" in out and "Watermark: Follow us" in out
+    assert paths.Settings.load().brand_watermark == "Follow us"
+    assert cli.main(["quote", "--text", "Keep going.", "--out", str(tmp_path)]) == 0
+    with Image.open(tmp_path / "quote-story.jpg") as img:
+        assert img.size == (1080, 1920)
+    with Image.open(tmp_path / "quote-feed.jpg") as img:
+        assert img.size == (1080, 1350)

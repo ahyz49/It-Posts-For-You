@@ -6,6 +6,8 @@ Available now:
   itposts check     check every Page connection
   itposts post-now  publish one post right away (for testing); fixes the file first
   itposts fix       fix a photo or video for a post type and save the result next to it
+  itposts quote     make a quote card (feed + Story) to look at
+  itposts brand     show or set the quote-card branding (monogram, name, watermark)
 Coming in task 10: run, dry-run.
 """
 
@@ -20,13 +22,15 @@ from getpass import getpass
 from pathlib import Path
 
 from itposts import APP_NAME, __version__, paths
+from itposts.cards import Brand, quote_seed, render_quote
 from itposts.db import PostType, open_db
 from itposts.facebook.connect import REQUIRED_SCOPES, ConnectError, check_pages, connect
 from itposts.facebook.graph import GraphClient
 from itposts.facebook.publish import FacebookPublisher
 from itposts.log import setup_logging
-from itposts.media import MediaError, fix
-from itposts.platform import PostRequest, PublishError
+from itposts.media import MediaError
+from itposts.platform import PublishError
+from itposts.prepare import prepare
 from itposts.secret_input import ask_secret, clean, is_app_secret, is_user_token
 from itposts.vault import Vault, VaultUnavailableError
 
@@ -42,6 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
     pn.add_argument("--page", required=True, help="Page name or Page id")
     pn.add_argument("--type", required=True, choices=[t.value for t in PostType])
     pn.add_argument("--file", type=Path, help="photo or video (every type except text)")
+    pn.add_argument("--quote", default="", help="make a quote card from this text (photo or story)")
     pn.add_argument("--text", default="", help="the post text (text posts)")
     pn.add_argument("--title", default="")
     pn.add_argument("--description", default="")
@@ -49,6 +54,15 @@ def build_parser() -> argparse.ArgumentParser:
     fx = sub.add_parser("fix", help="fix a photo or video for a post type (saved next to the original)")
     fx.add_argument("--type", required=True, choices=[t.value for t in PostType if t != PostType.TEXT])
     fx.add_argument("--file", required=True, type=Path)
+    fx.add_argument("--title", default="", help="Stories: drawn on the picture or video")
+    fx.add_argument("--description", default="", help="Stories: drawn on the picture or video")
+    qt = sub.add_parser("quote", help="make a quote card (feed and Story) to look at; nothing is posted")
+    qt.add_argument("--text", required=True)
+    qt.add_argument("--out", type=Path, default=Path("."), help="folder to save in (default: here)")
+    br = sub.add_parser("brand", help="show or set the quote-card branding")
+    br.add_argument("--monogram", help="1-3 letters in the gold ring at the top ('' for none)")
+    br.add_argument("--name", help="shown under the monogram ('' for none)")
+    br.add_argument("--watermark", help="small line near the bottom ('' for none)")
     return parser
 
 
@@ -132,7 +146,11 @@ def _print_changes(name: str, changes: list[str]) -> None:
             print(f"  - {c}")
 
 
-def cmd_post_now(store, vault, args) -> int:
+def _backgrounds() -> list[Path]:
+    return sorted(p for p in paths.backgrounds_dir().iterdir() if p.is_file())
+
+
+def cmd_post_now(store, vault, settings, args) -> int:
     page = _find_page(store, args.page)
     token = vault.get_page_token(page.fb_page_id)
     if not token:
@@ -141,17 +159,17 @@ def cmd_post_now(store, vault, args) -> int:
     job_key = f"manual:{uuid.uuid4().hex}"
     with tempfile.TemporaryDirectory(prefix="itposts-") as tmp:
         file = args.file.expanduser().resolve() if args.file else None
-        if file and post_type != PostType.TEXT and not args.no_fix:
-            try:
-                fixed = fix(file, post_type, Path(tmp))
-            except MediaError as e:
-                store.record(job_key, page.id, post_type, "failed", error=str(e))
-                print(f"Not published: {e}", file=sys.stderr)
-                return 1
-            _print_changes(file.name, fixed.changes)
-            file = fixed.path
-        post = PostRequest(post_type, file=file, text=args.text, title=args.title,
-                           description=args.description)
+        try:
+            ready = prepare(post_type, Path(tmp), file=file, text=args.text, quote=args.quote,
+                            title=args.title, description=args.description,
+                            brand=Brand.from_settings(settings), backgrounds=_backgrounds(),
+                            fix_media=not args.no_fix)
+        except (MediaError, ValueError) as e:
+            store.record(job_key, page.id, post_type, "failed", error=str(e))
+            print(f"Not published: {e}", file=sys.stderr)
+            return 1
+        _print_changes(file.name if file else "the post", ready.changes)
+        post = ready.request
         print(f"Publishing a {post.post_type} to {page.name}... (videos can take a few minutes)")
         try:
             result = FacebookPublisher(GraphClient()).publish(page.fb_page_id, token, post)
@@ -172,17 +190,52 @@ def cmd_fix(args) -> int:
     print(f"Checking {src.name} for a {post_type}... (videos can take a minute)")
     try:
         with tempfile.TemporaryDirectory(prefix="itposts-") as tmp:
-            fixed = fix(src, post_type, Path(tmp))
-            if not fixed.changed:
+            ready = prepare(post_type, Path(tmp), file=src, title=args.title, description=args.description)
+            if not ready.changes:
                 print("Nothing to fix: Facebook will accept it as it is.")
                 return 0
-            dest = src.with_name(f"{src.stem}-{post_type}-fixed{fixed.path.suffix}")
-            shutil.move(fixed.path, dest)
+            out = ready.request.file
+            dest = src.with_name(f"{src.stem}-{post_type}-fixed{out.suffix}")
+            shutil.move(out, dest)
     except MediaError as e:
         print(f"Couldn't fix it: {e}", file=sys.stderr)
         return 1
-    _print_changes(src.name, fixed.changes)
+    _print_changes(src.name, ready.changes)
     print(f"Saved as {dest}")
+    return 0
+
+
+def cmd_quote(settings, args) -> int:
+    brand = Brand.from_settings(settings)
+    out = args.out.expanduser().resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    try:
+        for story, name in ((False, "quote-feed.jpg"), (True, "quote-story.jpg")):
+            img = render_quote(args.text, story=story, brand=brand, backgrounds=_backgrounds(),
+                               index=quote_seed(args.text))
+            img.save(out / name, "JPEG", quality=92, optimize=True)
+            print(f"Saved {out / name}  ({img.width}x{img.height})")
+    except ValueError as e:
+        print(f"{e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def cmd_brand(settings, args) -> int:
+    changed = False
+    fields = (("monogram", "brand_monogram"), ("name", "brand_name"), ("watermark", "brand_watermark"))
+    for arg, attr in fields:
+        value = getattr(args, arg)
+        if value is not None:
+            setattr(settings, attr, value.strip()[:3] if arg == "monogram" else value.strip())
+            changed = True
+    if changed:
+        settings.save()
+        print("Saved.")
+    print(f"Monogram:  {settings.brand_monogram or '(none)'}")
+    print(f"Name:      {settings.brand_name or '(none)'}")
+    print(f"Watermark: {settings.brand_watermark or '(none)'}")
+    print(f"Background photos: put them in {paths.backgrounds_dir()}  (now {len(_backgrounds())})")
     return 0
 
 
@@ -198,6 +251,9 @@ def main(argv: list[str] | None = None) -> int:
     setup_logging(paths.log_dir())
     if args.command == "fix":
         return cmd_fix(args)
+    if args.command in ("quote", "brand"):
+        settings = paths.Settings.load()
+        return cmd_quote(settings, args) if args.command == "quote" else cmd_brand(settings, args)
     store = open_db(paths.db_path())
     try:
         if args.command == "pages":
@@ -206,7 +262,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "connect":
             return cmd_connect(store, vault, settings)
         if args.command == "post-now":
-            return cmd_post_now(store, vault, args)
+            return cmd_post_now(store, vault, settings, args)
         return cmd_check(store, vault, settings)
     except (ConnectError, VaultUnavailableError) as e:
         print(f"\n{e}", file=sys.stderr)

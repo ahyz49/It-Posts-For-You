@@ -25,6 +25,8 @@ how they look is checked by you with screenshots.
   screen shows "Posting is on/paused", the next 5 posts (planner) and unseen alerts.
   *Verify:* tests with a fake clock and fake Facebook (a due post is published from the thread,
   pause stops it, quit releases the lock); you leave it in the tray and a test slot posts.
+  *Done (code, v0.9.0):* `app/engine.py` (worker thread, pause kept in the DB, resume skips the
+  paused times, waits while `itposts run` holds the lock), `app/tray.py`, Home screen; waiting on your test.
 - [ ] 3. **Pages screen:** list of connected Pages with health (OK / problem + reason, checked
   in a worker), switch a Page on/off, "Check again", "Reconnect", remove a Page (keeps history).
   *Verify:* tests with FakeGraph for OK, expired and wrong-app tokens; you see your Page as OK.

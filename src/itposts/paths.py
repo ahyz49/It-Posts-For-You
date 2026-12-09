@@ -40,6 +40,11 @@ def db_path() -> Path:
     return app_dir() / "itposts.db"
 
 
+def run_lock_path() -> Path:
+    """Held by whichever copy is posting (the app or ``itposts run``), so only one ever posts."""
+    return app_dir() / "run.lock"
+
+
 def media_dir() -> Path:
     return app_dir() / "media"
 

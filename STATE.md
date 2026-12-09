@@ -27,7 +27,10 @@
 - **Last done (Phase 2 task 1, code):** app shell (`py -m itposts.app`): PySide6 window, sidebar with
   7 placeholder screens, icon, remembered size/screen (`window.ini`), single instance (QLocalServer),
   SQLite WAL + busy timeout. v0.8.0; v0.8.1 fixed bring-to-front on Windows (focus rules). Owner's test passed.
-- **Next step:** Phase 2 task 2 (background posting + tray).
+- **Last done (Phase 2 task 2, code):** background posting in a worker thread + tray icon (Open /
+  Pause / Quit), close-to-tray, Home screen (status, next 5 posts, what needs you). v0.9.0.
+  Waiting on the owner's test (leave it in the tray; a test slot posts).
+- **Next step:** owner tests task 2, then Phase 2 task 3 (Pages screen).
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at
   developers.facebook.com/documentation/<path>.md).

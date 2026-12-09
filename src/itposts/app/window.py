@@ -6,7 +6,7 @@ import ctypes
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, QSize, Qt
+from PySide6.QtCore import QSettings, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from itposts import APP_NAME, __version__, paths
-from itposts.app.screens import SCREENS, Screen
+from itposts.app.screens import SCREENS, STATUS_TITLES, Screen
 
 ASSETS = Path(__file__).parent / "assets"
 
@@ -31,6 +31,17 @@ QListWidget#sidebar::item:hover:!selected { background: #26344a; }
 QLabel#heading { font-size: 24px; font-weight: 600; }
 QLabel#subtitle { color: #5a6573; font-size: 14px; }
 QLabel#placeholder { color: #8a94a3; font-size: 14px; padding-top: 18px; }
+QLabel#section { font-size: 16px; font-weight: 600; padding-top: 14px; }
+QLabel#hint { color: #8a94a3; font-size: 13px; }
+QFrame#statusCard { background: white; border: 1px solid #dde3ea; border-radius: 8px; }
+QFrame#statusCard[state="on"] { border-left: 6px solid #2e9e5b; }
+QFrame#statusCard[state="paused"] { border-left: 6px solid #e0a100; }
+QFrame#statusCard[state="blocked"], QFrame#statusCard[state="error"] { border-left: 6px solid #d64545; }
+QFrame#statusCard[state="starting"] { border-left: 6px solid #8a94a3; }
+QLabel#statusTitle { font-size: 17px; font-weight: 600; }
+QListWidget[role="list"] { background: white; border: 1px solid #dde3ea; border-radius: 8px;
+                           font-size: 13px; }
+QListWidget[role="list"]::item { padding: 6px 10px; }
 """
 
 
@@ -39,8 +50,13 @@ def app_icon() -> QIcon:
 
 
 class MainWindow(QMainWindow):
+    hidden_to_tray = Signal()   # the close button was used while a tray icon keeps the app running
+    closing = Signal()          # the window really closes (no tray): the app should quit
+
     def __init__(self, store, settings_file: Path | None = None):
         super().__init__()
+        self.close_to_tray = False
+        self.engine = None
         self.store = store
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(app_icon())
@@ -71,6 +87,29 @@ class MainWindow(QMainWindow):
         ini = settings_file or paths.app_dir() / "window.ini"
         self._prefs = QSettings(str(ini), QSettings.Format.IniFormat)
         self._restore()
+
+        self._minute = QTimer(self)          # "coming up" moves on even when nothing happens
+        self._minute.setInterval(60_000)
+        self._minute.timeout.connect(self._refresh_current)
+        self._minute.start()
+
+    # background posting ---------------------------------------------------------
+    def attach_engine(self, engine) -> None:
+        self.engine = engine
+        home = self.screens["Home"]
+        engine.status_changed.connect(self._on_status)
+        engine.event.connect(lambda _e: self._refresh_current())
+        home.pause_requested.connect(engine.pause)
+        self._on_status(engine.state, engine.message)
+
+    def _on_status(self, state: str, message: str) -> None:
+        self.screens["Home"].set_status(state, message)
+        title = STATUS_TITLES.get(state, state)
+        self.statusBar().showMessage(f"{APP_NAME} {__version__}   •   {title}. {message}")
+
+    def _refresh_current(self) -> None:
+        if self.isVisible():
+            self.stack.currentWidget().refresh()
 
     # navigation ---------------------------------------------------------------
     def go(self, name: str) -> None:
@@ -114,4 +153,10 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt's name
         self.save_state()
+        if self.close_to_tray:
+            event.ignore()
+            self.hide()
+            self.hidden_to_tray.emit()
+            return
         super().closeEvent(event)
+        self.closing.emit()

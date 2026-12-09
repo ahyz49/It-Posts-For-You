@@ -7,10 +7,14 @@ import sys
 from PySide6.QtWidgets import QApplication
 
 from itposts import APP_NAME, __version__, paths
+from itposts.app.engine import PostingEngine
 from itposts.app.single import SingleInstance, ask_running_copy_to_show, server_name
+from itposts.app.tray import Tray
 from itposts.app.window import MainWindow, app_icon
+from itposts.cli_plan import build_scheduler
 from itposts.db import open_db
 from itposts.log import get_logger, setup_logging
+from itposts.vault import Vault
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -30,10 +34,21 @@ def main(argv: list[str] | None = None) -> int:
     single = SingleInstance(name, app)
     window = MainWindow(store)
     single.show_requested.connect(window.bring_to_front)
+
+    vault = Vault()
+    engine = PostingEngine(paths.db_path(), lambda s: build_scheduler(s, vault), paths.run_lock_path())
+    window.attach_engine(engine)
+    app.setQuitOnLastWindowClosed(False)      # closing the window leaves posting running in the tray
+    tray = Tray(window, engine, quit_app=app.quit)
+    engine.start()
     window.show()
     try:
         return app.exec()
     finally:
+        if engine.running:                    # e.g. Windows is shutting down
+            engine.shutdown()
+            engine.wait(30_000)
+        tray.icon.hide()
         store.close()
         log.info("%s closed", APP_NAME)
 

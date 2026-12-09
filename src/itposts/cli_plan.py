@@ -249,9 +249,19 @@ def _print_event(e: Event) -> None:
     print(f"{e.at:%H:%M} {'!' if e.needs_attention else ' '} {e.title}: {e.message}", flush=True)
 
 
+def build_scheduler(store, vault, publisher=None) -> Scheduler:
+    """The real scheduler, as ``itposts run`` and the desktop app use it."""
+
+    def options() -> dict:
+        return {"brand": Brand.from_settings(paths.Settings.load()), "backgrounds": backgrounds()}
+
+    return Scheduler(store, vault, publisher or FacebookPublisher(GraphClient()),
+                     paths.media_dir() / "work", prepare_options=options)
+
+
 def cmd_run(store, vault, args, *, publisher=None, sleep=clock.sleep) -> int:
     try:
-        lock = RunLock(paths.app_dir() / "run.lock").__enter__()
+        lock = RunLock(paths.run_lock_path()).__enter__()
     except AlreadyRunning as e:
         print(e, file=sys.stderr)
         return 1
@@ -259,11 +269,7 @@ def cmd_run(store, vault, args, *, publisher=None, sleep=clock.sleep) -> int:
         stream = EventStream(store, notify=None if args.no_notify else windows_notifier)
         stream.subscribe(_print_event)
 
-        def options() -> dict:
-            return {"brand": Brand.from_settings(paths.Settings.load()), "backgrounds": backgrounds()}
-
-        sched = Scheduler(store, vault, publisher or FacebookPublisher(GraphClient()),
-                          paths.media_dir() / "work", prepare_options=options)
+        sched = build_scheduler(store, vault, publisher)
         if not args.once:
             print("IT Posts For You is running. Leave this window open (minimise it if you like).")
             print("Press Ctrl+C to stop. Coming up:")

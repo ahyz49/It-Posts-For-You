@@ -66,19 +66,19 @@ def test_photo_over_10_mb_is_shrunk(tmp_path, out):
     assert src.stat().st_size > 10 * 1024 * 1024
     r = fix(src, PostType.PHOTO, out, SMALL)
     assert r.path.stat().st_size <= 10 * 1024 * 1024
-    assert "resized from 2200×2200 to 512×512" in r.changes
+    assert "resized from 2200x2200 to 512x512" in r.changes
 
 
 def test_landscape_story_photo_goes_on_a_blurred_background(tmp_path, out):
     r = fix(photo(tmp_path / "wide.jpg", size=(400, 300)), PostType.STORY, out, SMALL)
-    assert r.changes == ["placed 400×300 on a blurred 9:16 background (180×320)"]
+    assert r.changes == ["placed 400x300 on a blurred 9:16 background (180x320)"]
     with Image.open(r.path) as img:
         assert img.size == (180, 320)
 
 
 def test_nearly_vertical_story_photo_is_cropped(tmp_path, out):
     r = fix(photo(tmp_path / "tall.png", size=(300, 500), fmt="PNG"), PostType.STORY, out, SMALL)
-    assert r.changes[0] == "cropped 300×500 to 9:16 (180×320)"
+    assert r.changes[0] == "cropped 300x500 to 9:16 (180x320)"
     with Image.open(r.path) as img:
         assert (img.size, img.format) == ((180, 320), "JPEG")
 
@@ -186,10 +186,10 @@ def test_story_video_limit_is_60_seconds():
 
 
 @pytest.mark.parametrize("w,h,expect", [
-    (1920, 1080, "placed 1920×1080 on a blurred 9:16 background (1080×1920)"),
-    (1080, 1350, "placed 1080×1350 on a blurred 9:16 background (1080×1920)"),
-    (1000, 1600, "cropped 1000×1600 to 9:16 (1080×1920)"),
-    (360, 640, "enlarged 360×640 to 1080×1920 (Facebook's minimum is 540×960)"),
+    (1920, 1080, "placed 1920x1080 on a blurred 9:16 background (1080x1920)"),
+    (1080, 1350, "placed 1080x1350 on a blurred 9:16 background (1080x1920)"),
+    (1000, 1600, "cropped 1000x1600 to 9:16 (1080x1920)"),
+    (360, 640, "enlarged 360x640 to 1080x1920 (Facebook's minimum is 540x960)"),
 ])
 def test_reel_shapes(w, h, expect):
     p = plan_video(info(width=w, height=h), PostType.REEL, ".mp4")

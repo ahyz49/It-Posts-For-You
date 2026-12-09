@@ -75,7 +75,7 @@ Send back what `py -m itposts check` printed. It contains Page names but no secr
 If anything failed, also send the last 20 lines of the log:
 
 ```powershell
-Get-Content "$env:LOCALAPPDATA\ITPostsForYou\logs\itposts.log" -Tail 20
+Get-Content "$env:LOCALAPPDATA\ITPostsForYou\logs\itposts.log" -Encoding UTF8 -Tail 20
 ```
 
 Tokens and secrets are hidden in the log automatically.

@@ -6,8 +6,8 @@ nothing needed changing) and a plain-English list of every change, which is also
 What it does, per post type (limits from Meta's docs, read 2026-12-09):
   photo   JPEG/PNG/GIF up to 10 MB; other formats (HEIC, WEBP, BMP, TIFF...) become JPEG;
           the camera's rotation is applied; very large photos are scaled to 2048 px.
-  story   (photo) 1080×1920 JPEG, 9:16.  (video) like a Reel but at most 60 seconds.
-  reel    MP4, H.264 + AAC 48 kHz stereo, 9:16 at least 540×960 (1080×1920 is made), 3–90 s,
+  story   (photo) 1080x1920 JPEG, 9:16.  (video) like a Reel but at most 60 seconds.
+  reel    MP4, H.264 + AAC 48 kHz stereo, 9:16 at least 540x960 (1080x1920 is made), 3–90 s,
           24–60 fps.
   video   (feed) MP4, H.264 + AAC; any shape.
 Shapes: a picture close to 9:16 is cropped a little; anything else is placed on a blurred copy
@@ -109,7 +109,7 @@ def _out_name(path: Path, post_type: PostType, suffix: str) -> str:
 
 
 def _size(wh: tuple[int, int]) -> str:
-    return f"{wh[0]}×{wh[1]}"
+    return f"{wh[0]}x{wh[1]}"
 
 
 # ---------------------------------------------------------------- photos
@@ -331,7 +331,7 @@ def plan_video(info: VideoInfo, post_type: PostType, suffix: str,
             fit = f"scale={tw}:{th}:force_original_aspect_ratio=increase,crop={tw}:{th}"
             if lo <= ratio <= hi:
                 p.filters.append(fit)
-                p.changes.append(f"cropped {info.width}×{info.height} to 9:16 ({tw}×{th})")
+                p.changes.append(f"cropped {info.width}x{info.height} to 9:16 ({tw}x{th})")
             else:
                 p.filters.append(
                     f"split[bg][fg];[bg]{fit},boxblur=20:2[bg2];"
@@ -339,11 +339,11 @@ def plan_video(info: VideoInfo, post_type: PostType, suffix: str,
                     f"[bg2][fg2]overlay=(W-w)/2:(H-h)/2"
                 )
                 p.changes.append(
-                    f"placed {info.width}×{info.height} on a blurred 9:16 background ({tw}×{th})")
+                    f"placed {info.width}x{info.height} on a blurred 9:16 background ({tw}x{th})")
         elif info.width < limits.min_vertical[0] or info.height < limits.min_vertical[1]:
             p.filters.append(f"scale={tw}:{th}")
-            p.changes.append(f"enlarged {info.width}×{info.height} to {tw}×{th} (Facebook's minimum is "
-                             f"{limits.min_vertical[0]}×{limits.min_vertical[1]})")
+            p.changes.append(f"enlarged {info.width}x{info.height} to {tw}x{th} (Facebook's minimum is "
+                             f"{limits.min_vertical[0]}x{limits.min_vertical[1]})")
         elif info.width % 2 or info.height % 2:
             p.filters.append("scale=trunc(iw/2)*2:trunc(ih/2)*2")
             p.changes.append("evened out the video size for H.264")
@@ -374,7 +374,7 @@ def plan_video(info: VideoInfo, post_type: PostType, suffix: str,
         if p.reencode_video and max(info.width, info.height) > limits.video_max_side:
             m = limits.video_max_side
             p.filters.insert(0, f"scale='if(gt(iw,ih),{m},-2)':'if(gt(iw,ih),-2,{m})'")
-            p.changes.append(f"scaled down from {info.width}×{info.height} (longest side {m})")
+            p.changes.append(f"scaled down from {info.width}x{info.height} (longest side {m})")
 
     if p.filters or p.fps:
         p.reencode_video = True

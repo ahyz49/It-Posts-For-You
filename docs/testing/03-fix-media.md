@@ -60,7 +60,7 @@ This posts the landscape test video as a Reel; the tool fixes it automatically f
 py -m itposts post-now --page "Ahmad Hussain" --type reel --file test-feed-video.mp4 --description "Fixed reel test"
 ```
 
-It should list the changes (`placed 1280×720 on a blurred 9:16 background ...`) and then end
+It should list the changes (`placed 1280x720 on a blurred 9:16 background ...`) and then end
 with `Published.` Check the Reel on your Page.
 
 ## 4. Report back
@@ -69,5 +69,5 @@ Send a screenshot of the PowerShell window, and tell me whether the fixed files 
 (nothing stretched, nothing important cut off, upright, sound OK). If something fails, also send:
 
 ```powershell
-Get-Content "$env:LOCALAPPDATA\ITPostsForYou\logs\itposts.log" -Tail 30
+Get-Content "$env:LOCALAPPDATA\ITPostsForYou\logs\itposts.log" -Encoding UTF8 -Tail 30
 ```

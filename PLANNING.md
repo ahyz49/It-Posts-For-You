@@ -43,7 +43,7 @@
   **30 API Reels per Page per 24 h** (the scheduler must respect this; task 8). 25 new tests.
   **Real test passed (2026-12-09):** the owner published all six types to their Page from Windows
   (photo with title + description, text, feed video, Reel, photo Story, video Story).
-- [ ] 6. **Media fixer:** Pillow + bundled ffmpeg. Converts formats, resizes, crops or pads to
+- [x] 6. **Media fixer:** Pillow + bundled ffmpeg. Converts formats, resizes, crops or pads to
   the right shape per type (9:16 Reels/Stories), trims videos that are too long and
   logs every change.
   *Verify:* test files of every bad shape and format come out valid.
@@ -56,7 +56,9 @@
   Already-valid files are used as they are (no re-encode). The fixed file is re-read and checked.
   `post-now` fixes first (`--no-fix` to skip); new `itposts fix --type X --file Y` saves
   `Y-X-fixed.*` next to the original. 40 new tests, including real ffmpeg encodes. v0.3.0.
-  **Waiting:** owner's test (`docs/testing/03-fix-media.md`).
+  **Real test passed (2026-12-09):** on Windows, a landscape video was fixed to a 1080x1920 Reel and
+  published; an upright Reel was correctly left alone. Found: Windows PowerShell's Get-Content shows
+  "×" in the UTF-8 log as "Ã—" → messages now use a plain "x"; docs read the log with -Encoding UTF8.
 - [ ] 7. **Quote cards and text overlays:** port `render.py` (Windows fonts, matching
   backgrounds for feed and Story), and add a title + description overlay for photo Stories
   (readable on light and dark photos, auto-fit for long text).

@@ -91,5 +91,5 @@ its title, the Reel, and both Stories.
 If something fails, the error message says why; also send the last 30 log lines:
 
 ```powershell
-Get-Content "$env:LOCALAPPDATA\ITPostsForYou\logs\itposts.log" -Tail 30
+Get-Content "$env:LOCALAPPDATA\ITPostsForYou\logs\itposts.log" -Encoding UTF8 -Tail 30
 ```

@@ -1,7 +1,7 @@
 # State
 
 - **Date:** 2026-12-09
-- **Current phase:** Phase 2 (desktop app) planned in PLANNING.md: 10 tasks, none started
+- **Current phase:** Phase 2 (desktop app), 10 tasks in PLANNING.md; task 1 code done
 - **Last done (task 4):** Facebook connection (built on Graph API v26.0, moved to v27.0 in task 5; v21.0 is removed on 2027-01-21):
   connect flow, health check, `itposts connect / pages / check`. The owner's real-Page test passed on
   Windows: Page connected, `check` OK with no warnings. Fixed during the test (v0.1.1): the classic
@@ -24,7 +24,10 @@
   instance), `itposts dry-run`, and `queue / add / slot / schedule` commands. v0.7.0.
   The owner's end-to-end test passed (posted by itself on schedule, notification shown).
 - **Waiting on owner:** nothing. (Reminder: they removed the test slot with `itposts slot remove`.)
-- **Next step:** Phase 2 task 1 (app shell: PySide6 window with sidebar, single instance, WAL).
+- **Last done (Phase 2 task 1, code):** app shell (`py -m itposts.app`): PySide6 window, sidebar with
+  7 placeholder screens, icon, remembered size/screen (`window.ini`), single instance (QLocalServer),
+  SQLite WAL + busy timeout. v0.8.0. Waiting on the owner's test.
+- **Next step:** owner tests task 1, then Phase 2 task 2 (background posting + tray).
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at
   developers.facebook.com/documentation/<path>.md).

@@ -1,4 +1,8 @@
+import os
+
 import pytest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")   # app windows are tested without a screen
 from keyring.backend import KeyringBackend
 from keyring.errors import PasswordDeleteError
 

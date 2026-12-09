@@ -14,13 +14,17 @@ dependencies = [
     "pillow>=11",
     "pillow-heif>=0.18",
     "imageio-ffmpeg>=0.5",
+    "PySide6-Essentials>=6.7",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "pytest-qt>=4.4", "ruff>=0.6"]
 
 [project.scripts]
 itposts = "itposts.cli:main"
+
+[project.gui-scripts]
+itposts-app = "itposts.app.main:main"
 
 [tool.setuptools.dynamic]
 version = { attr = "itposts.__version__" }
@@ -28,9 +32,13 @@ version = { attr = "itposts.__version__" }
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+itposts = ["app/assets/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+qt_api = "pyside6"
 
 [tool.ruff]
 line-length = 110

@@ -224,9 +224,15 @@ class SchemaTooNewError(RuntimeError):
 
 
 def connect(path: Path | str) -> sqlite3.Connection:
-    conn = sqlite3.connect(str(path), isolation_level=None)  # autocommit; explicit transactions
+    # autocommit with explicit transactions; check_same_thread off because the app hands each
+    # thread its own connection, and timeout waits (instead of failing) while another writes
+    conn = sqlite3.connect(str(path), isolation_level=None, timeout=10, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 10000")
+    if str(path) != ":memory:":
+        # WAL: the window can read while the background scheduler writes
+        conn.execute("PRAGMA journal_mode = WAL")
     return conn
 
 

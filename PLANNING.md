@@ -18,6 +18,7 @@ how they look is checked by you with screenshots.
   remembered; one instance only (a second start brings the open window to the front);
   SQLite switched to WAL mode with a busy timeout so two threads can share the database.
   *Verify:* offscreen tests open every screen; CI green; you start it and send a screenshot.
+  *Done (code, v0.8.0):* `itposts.app` package (window, screens, single.py, icon); waiting on your test.
 - [ ] 2. **Background posting + tray:** the scheduler in a worker thread (ticks every 30 s,
   holds the run lock), events → Qt signals; tray icon with Open / Pause posting / Quit; closing
   the window keeps posting in the tray; tray notifications replace the PowerShell pop-up; Home

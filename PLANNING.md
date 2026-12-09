@@ -30,7 +30,7 @@
   (Page token valid, never expires, correct Page and app, all permissions, live call works).
   Found and fixed during the test: Ctrl+V doesn't paste into hidden prompts in the classic
   PowerShell console → secrets are now read from the clipboard on Enter (v0.1.1).
-- [ ] 5. **Publishers:** photo, text, feed video (resumable upload), Reel, photo Story and
+- [x] 5. **Publishers:** photo, text, feed video (resumable upload), Reel, photo Story and
   video Story, with the optional title + description (post text for feed photos, title and
   description fields for feed videos), behind a `Platform` interface so Instagram can be added later. Check the
   current Graph API version and the size and length limits for each type against Meta's docs first.
@@ -41,7 +41,8 @@
   Stories use rupload; Reels/video Stories are polled until processed so rejections show as failures.
   Limits found: Reels 3–90 s and Story videos 3–60 s, 9:16, ≥540×960, 24–60 fps; photos ≤10 MB;
   **30 API Reels per Page per 24 h** (the scheduler must respect this; task 8). 25 new tests.
-  **Waiting:** owner's real test (`docs/testing/02-post-each-type.md`).
+  **Real test passed (2026-12-09):** the owner published all six types to their Page from Windows
+  (photo with title + description, text, feed video, Reel, photo Story, video Story).
 - [ ] 6. **Media fixer:** Pillow + bundled ffmpeg. Converts formats, resizes, crops or pads to
   the right shape per type (9:16 Reels/Stories), trims videos that are too long and
   logs every change.

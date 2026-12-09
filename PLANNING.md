@@ -21,13 +21,15 @@
   *Note:* `paths.py` (app folder + settings.json), `vault.py` (Credential Manager; the app secret
   is stored there too), `log.py` (rotating UTF-8 log that hides tokens, secrets and `access_token=`
   values). Includes a test against the real Credential Manager that runs on the Windows CI machine.
-- [ ] 4. **Facebook connection:** user token → long-lived token → list Pages → Page tokens
+- [x] 4. **Facebook connection:** user token → long-lived token → list Pages → Page tokens
   (from the current `get_token.py`), plus a health check (token valid, permissions present).
   *Verify:* tests against recorded API responses; one manual run on a real Page.
   *Note:* `facebook/graph.py` (client, Graph API v26.0, errors explained in plain language),
   `facebook/connect.py` (connect + health check), `itposts connect / pages / check` commands.
-  31 new tests against recorded responses pass. **Waiting:** the owner's real-Page run
-  (`docs/testing/01-connect-a-page.md`).
+  Real-Page test passed on Windows (2026-12-09): `itposts check` → OK, no warnings
+  (Page token valid, never expires, correct Page and app, all permissions, live call works).
+  Found and fixed during the test: Ctrl+V doesn't paste into hidden prompts in the classic
+  PowerShell console → secrets are now read from the clipboard on Enter (v0.1.1).
 - [ ] 5. **Publishers:** photo, text, feed video (resumable upload), Reel, photo Story and
   video Story, with the optional title + description (post text for feed photos, title and
   description fields for feed videos), behind a `Platform` interface so Instagram can be added later. Check the

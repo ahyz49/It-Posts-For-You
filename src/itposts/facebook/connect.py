@@ -156,6 +156,11 @@ def connect(
     long_token = exchange_token(client, app_id, app_secret, short_token)
     found = list_pages(client, long_token)
     chosen = [p for p in choose(found)]
+    return finish_connect(store, vault, app_secret, chosen)
+
+
+def finish_connect(store: Store, vault: Vault, app_secret: str, chosen: list[PageInfo]) -> list[PageInfo]:
+    """The last step: save the App Secret and the chosen Pages with their tokens."""
     if not chosen:
         raise ConnectError("No Pages were selected.")
     blocked = [p.name for p in chosen if not p.can_publish]

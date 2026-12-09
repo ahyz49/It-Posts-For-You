@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 from itposts import APP_NAME, __version__, paths
 from itposts.app.context import AppContext
 from itposts.app.screens import SCREENS, STATUS_TITLES, Screen
+from itposts.app.wizard import SetupWizard
 
 ASSETS = Path(__file__).parent / "assets"
 
@@ -52,6 +53,7 @@ QLabel#pageStatus[health="warning"] { color: #9a6b00; }
 QLabel#pageStatus[health="problem"] { color: #c03535; }
 QLabel#pageStatus[health="unknown"] { color: #6b7480; }
 QLabel#pageNotes { color: #3d4652; font-size: 13px; }
+QLabel#wizardNote { color: #3d4652; font-size: 13px; padding-top: 4px; }
 QListWidget[role="list"] { background: white; border: 1px solid #dde3ea; border-radius: 8px;
                            font-size: 13px; }
 QListWidget[role="list"]::item { padding: 6px 10px; }
@@ -88,6 +90,8 @@ class MainWindow(QMainWindow):
             self.screens[name] = screen
             self.stack.addWidget(screen)
         self.sidebar.currentRowChanged.connect(self._show_row)
+        self.wizard = None
+        self.screens["Pages"].wizard_requested.connect(self.open_wizard)
 
         body = QWidget()
         row = QHBoxLayout(body)
@@ -106,6 +110,23 @@ class MainWindow(QMainWindow):
         self._minute.setInterval(60_000)
         self._minute.timeout.connect(self._refresh_current)
         self._minute.start()
+
+    # setup wizard ---------------------------------------------------------------
+    def open_wizard(self) -> None:
+        if self.wizard is not None and self.wizard.isVisible():
+            self.wizard.raise_()
+            self.wizard.activateWindow()
+            return
+        self.wizard = SetupWizard(self.store, self.ctx, self)
+        self.wizard.finished.connect(self._wizard_closed)
+        self.wizard.show()
+
+    def _wizard_closed(self, _result: int) -> None:
+        if self.wizard.connected:
+            self.screens["Pages"].connected()
+            self.screens["Home"].refresh()
+        self.wizard.deleteLater()
+        self.wizard = None
 
     # background posting ---------------------------------------------------------
     def attach_engine(self, engine) -> None:

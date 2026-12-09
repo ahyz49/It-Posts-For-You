@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QFrame,
@@ -39,14 +39,6 @@ STATUS = {
     PROBLEM: ("✖  Not working: posts to this Page will fail", "problem"),
     None: ("Not checked yet", "unknown"),
 }
-
-RECONNECT_HELP = (
-    "To reconnect, open PowerShell and run:\n\n"
-    "    py -m itposts connect\n\n"
-    "and follow the steps (the same as when you first connected). "
-    "The setup wizard in the next version of the app will do this here, without PowerShell."
-)
-
 
 class PageCard(QFrame):
     """One Page: name, health, and its buttons."""
@@ -94,6 +86,8 @@ class PageCard(QFrame):
 class PagesScreen(Screen):
     title = "Pages"
     subtitle = "Your connected Facebook Pages, and whether the app can still post to them."
+
+    wizard_requested = Signal()     # Add Pages / Reconnect: the window opens the setup wizard
 
     def __init__(self, store, ctx: AppContext | None = None, parent: QWidget | None = None):
         super().__init__(store, ctx, parent)
@@ -209,7 +203,14 @@ class PagesScreen(Screen):
         self.refresh()
 
     def reconnect(self) -> None:
-        self.tell("Reconnect a Page", RECONNECT_HELP)
+        self.wizard_requested.emit()
+
+    def connected(self) -> None:
+        """The wizard connected Pages: show them and check them again."""
+        self._auto_checked = True
+        self.refresh()
+        if self.cards and not self.checking:
+            self.check_now()
 
     # dialogs (replaced in tests) ---------------------------------------------------
     def ask(self, title: str, text: str) -> bool:

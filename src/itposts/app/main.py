@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 
 from itposts import APP_NAME, __version__, paths
@@ -42,6 +43,8 @@ def main(argv: list[str] | None = None) -> int:
     tray = Tray(window, engine, quit_app=app.quit)
     engine.start()
     window.show()
+    if not store.list_pages():                # first start: connect a Page before anything else
+        QTimer.singleShot(400, window.open_wizard)
     try:
         return app.exec()
     finally:

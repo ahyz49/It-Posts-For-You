@@ -171,10 +171,11 @@ def test_removing_a_page_keeps_history_and_switches_off_its_own_slots(env):
     assert page.id not in s.cards
 
 
-def test_reconnect_and_add_explain_what_to_do(env):
+def test_reconnect_and_add_open_the_setup_wizard(env, qtbot):
     page = env.connect_page()
     save_health(env.store, page.id, HealthRecord(OK, datetime.now()))
     s = env.screen()
-    card_of(s, page).reconnect_button.click()
-    s.add_button.click()
-    assert len(env.told) == 2 and "py -m itposts connect" in env.told[0]
+    with qtbot.waitSignal(s.wizard_requested):
+        card_of(s, page).reconnect_button.click()
+    with qtbot.waitSignal(s.wizard_requested):
+        s.add_button.click()

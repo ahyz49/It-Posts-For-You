@@ -40,6 +40,9 @@ how they look is checked by you with screenshots.
   `connect()`; secrets go straight to Credential Manager.
   *Verify:* wizard tests with FakeGraph (happy path, wrong secret, no Pages); you reconnect your
   Page through it.
+  *Done (code, v0.11.0):* `app/wizard.py` (QWizard; Facebook calls in the background; fields
+  hidden; saved secret reused on reconnect), `app/wizard_text.py` (all Meta steps); opens on first
+  start and from Add Pages / Reconnect; `connect.finish_connect`. Waiting on your test.
 - [ ] 5. **Content library:** queues on the left (add / rename / delete, items waiting per type);
   items on the right with thumbnails (photos via Pillow, videos via an ffmpeg frame; cached);
   add with a button or by dragging files in (copied into the library), add text / quote dialog,

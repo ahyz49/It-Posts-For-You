@@ -1,0 +1,46 @@
+# Phase 1: Posting engine
+
+**Goal:** a tested, command-line posting engine for Facebook Pages that the desktop app
+(Phase 2) will sit on top of.
+
+## Tasks
+- [ ] 1. **Project skeleton:** `src/itposts/` package, `pyproject.toml`, pytest, ruff,
+  `.gitignore`, GitHub Actions running tests on Windows + Linux.
+  *Verify:* CI is green on an empty test.
+- [ ] 2. **Data model:** SQLite tables for pages, content items, queues, recurring slots,
+  fixed posts and post history, plus a schema-version table for upgrades.
+  *Verify:* unit tests create, read and upgrade the database.
+- [ ] 3. **Secure settings:** page tokens in Windows Credential Manager via `keyring`;
+  app folder under `%LOCALAPPDATA%\ITPostsForYou`.
+  *Verify:* tests with a fake keyring; a token never appears in the database or logs.
+- [ ] 4. **Facebook connection:** user token → long-lived token → list Pages → Page tokens
+  (from the current `get_token.py`), plus a health check (token valid, permissions present).
+  *Verify:* tests against recorded API responses; one manual run on a real Page.
+- [ ] 5. **Publishers:** photo, text, feed video (resumable upload), Reel, photo Story and
+  video Story, with the optional title + description (post text for feed photos, title and
+  description fields for feed videos), behind a `Platform` interface so Instagram can be added later. Check the
+  current Graph API version and the size and length limits for each type against Meta's docs first.
+  *Verify:* tests with a mocked API; `itposts post-now --type X --page Y` posts each type to a real test Page.
+- [ ] 6. **Media fixer:** Pillow + bundled ffmpeg. Converts formats, resizes, crops or pads to
+  the right shape per type (9:16 Reels/Stories), trims videos that are too long and
+  logs every change.
+  *Verify:* test files of every bad shape and format come out valid.
+- [ ] 7. **Quote cards and text overlays:** port `render.py` (Windows fonts, matching
+  backgrounds for feed and Story), and add a title + description overlay for photo Stories
+  (readable on light and dark photos, auto-fit for long text).
+  *Verify:* renders feed and Story images and overlays; tests check sizes and that long text fits.
+- [ ] 8. **Scheduler:** turns recurring slots and fixed posts into due jobs; catches up once
+  after downtime; double-post protection through post history; empty queue → skip + event.
+  *Verify:* tests with a fake clock covering a week, a restart, a sleep gap and an empty queue.
+- [ ] 9. **Events and log:** one event stream (posted, failed, queue empty, token problem)
+  written to the log, for Phase 2 to show as notifications.
+  *Verify:* tests; the log is readable.
+- [ ] 10. **CLI and dry-run:** `itposts run` (scheduler loop), `itposts dry-run --days 7`
+  (prints what would post), `itposts post-now`.
+  *Verify:* a 7-day dry-run on sample data matches the schedule by hand.
+
+## Risks and open questions
+- Facebook's current limits for Reels and Stories (lengths, sizes) and the API version need checking first.
+- Trimming long videos changes the content. It's automatic per your instruction, but each trim is logged.
+- Building and testing the Windows installer needs GitHub Actions; the GUI must be tried by you on a real Windows PC.
+- Real posting tests need a test Facebook Page; any Page you control is fine.

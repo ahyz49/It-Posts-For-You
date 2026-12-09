@@ -1,0 +1,7 @@
+{
+  "data": [
+    {"id": "1001", "name": "Daily Motivation", "access_token": "EAAJpageTokenOne000000000000000000000000AA", "tasks": ["ANALYZE", "ADVERTISE", "MESSAGING", "MODERATE", "CREATE_CONTENT", "MANAGE"]},
+    {"id": "1002", "name": "Cooking Tips", "access_token": "EAAJpageTokenTwo000000000000000000000000BB", "tasks": ["ANALYZE", "ADVERTISE", "MODERATE", "CREATE_CONTENT"]}
+  ],
+  "paging": {"cursors": {"before": "QVFI", "after": "QVFJ"}, "next": "https://graph.facebook.com/v26.0/me/accounts?after=QVFJ&limit=2"}
+}

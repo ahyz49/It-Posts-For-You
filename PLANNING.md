@@ -24,6 +24,10 @@
 - [ ] 4. **Facebook connection:** user token → long-lived token → list Pages → Page tokens
   (from the current `get_token.py`), plus a health check (token valid, permissions present).
   *Verify:* tests against recorded API responses; one manual run on a real Page.
+  *Note:* `facebook/graph.py` (client, Graph API v26.0, errors explained in plain language),
+  `facebook/connect.py` (connect + health check), `itposts connect / pages / check` commands.
+  31 new tests against recorded responses pass. **Waiting:** the owner's real-Page run
+  (`docs/testing/01-connect-a-page.md`).
 - [ ] 5. **Publishers:** photo, text, feed video (resumable upload), Reel, photo Story and
   video Story, with the optional title + description (post text for feed photos, title and
   description fields for feed videos), behind a `Platform` interface so Instagram can be added later. Check the

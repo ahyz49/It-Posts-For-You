@@ -290,6 +290,19 @@ class Store:
             (fb_page_id, name, _now()),
         ).lastrowid
 
+    def upsert_page(self, fb_page_id: str, name: str) -> int:
+        """Add a page, or refresh the name of one already known. Returns its id."""
+        self.conn.execute(
+            "INSERT INTO pages (fb_page_id, name, created_at) VALUES (?, ?, ?)"
+            " ON CONFLICT (fb_page_id) DO UPDATE SET name = excluded.name",
+            (fb_page_id, name, _now()),
+        )
+        return self.conn.execute("SELECT id FROM pages WHERE fb_page_id = ?", (fb_page_id,)).fetchone()[0]
+
+    def get_page(self, page_id: int) -> Page | None:
+        r = self.conn.execute("SELECT * FROM pages WHERE id = ?", (page_id,)).fetchone()
+        return Page(r["id"], r["fb_page_id"], r["name"], bool(r["enabled"])) if r else None
+
     def list_pages(self, enabled_only: bool = False) -> list[Page]:
         sql = "SELECT * FROM pages" + (" WHERE enabled = 1" if enabled_only else "") + " ORDER BY name"
         return [Page(r["id"], r["fb_page_id"], r["name"], bool(r["enabled"])) for r in self.conn.execute(sql)]

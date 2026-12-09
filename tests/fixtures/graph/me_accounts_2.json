@@ -1,0 +1,6 @@
+{
+  "data": [
+    {"id": "1003", "name": "Analytics Only", "access_token": "EAAJpageTokenThree00000000000000000000000CC", "tasks": ["ANALYZE"]}
+  ],
+  "paging": {"cursors": {"before": "QVFK", "after": "QVFL"}}
+}

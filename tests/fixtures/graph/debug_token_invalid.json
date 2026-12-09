@@ -1,0 +1,11 @@
+{
+  "data": {
+    "app_id": "123456789012345",
+    "type": "PAGE",
+    "is_valid": false,
+    "error": {"code": 190, "message": "Error validating access token: The session has been invalidated because the user changed their password.", "subcode": 460},
+    "scopes": [],
+    "profile_id": "1001",
+    "expires_at": 0
+  }
+}

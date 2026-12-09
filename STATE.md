@@ -34,8 +34,8 @@
   if over 1 h old, and with Check again; on/off; remove keeps history; reconnect explains
   `itposts connect`). v0.10.0. Owner's test passed (real Page: Working).
 - **Last done (Phase 2 task 4, code):** setup wizard (welcome, create app, App ID + Secret, token,
-  pick Pages, check). v0.11.0. Waiting on the owner reconnecting their Page through it.
-- **Next step:** owner tests task 4, then Phase 2 task 5 (content library).
+  pick Pages, check). v0.11.0. Owner reconnected their real Page with it (saved secret reused): working.
+- **Next step:** Phase 2 task 5 (content library).
 - **Owner reminder:** an old daily 17:45 photo test slot (queue 'Test') was still on; told them to remove it.
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at

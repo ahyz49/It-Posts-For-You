@@ -69,6 +69,10 @@ def _check_time(hhmm: str) -> str:
         raise ValueError(f"time must be HH:MM (24-hour), got {hhmm!r}") from None
 
 
+# Items planned as a one-off post are kept for it: weekly slots don't take them.
+_NOT_RESERVED = "id NOT IN (SELECT item_id FROM fixed_posts WHERE status = 'pending')"
+
+
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
@@ -522,7 +526,7 @@ class Store:
         marks = ", ".join("?" * len(kinds))
         row = self.conn.execute(
             f"SELECT * FROM items WHERE queue_id = ? AND used_at IS NULL AND kind IN ({marks})"
-            " ORDER BY position, id LIMIT 1",
+            f" AND {_NOT_RESERVED} ORDER BY position, id LIMIT 1",
             (queue_id, *kinds),
         ).fetchone()
         return _item(row) if row else None
@@ -531,7 +535,8 @@ class Store:
         kinds = sorted(COMPATIBLE[PostType(post_type)])
         marks = ", ".join("?" * len(kinds))
         return self.conn.execute(
-            f"SELECT COUNT(*) FROM items WHERE queue_id = ? AND used_at IS NULL AND kind IN ({marks})",
+            f"SELECT COUNT(*) FROM items WHERE queue_id = ? AND used_at IS NULL AND kind IN ({marks})"
+            f" AND {_NOT_RESERVED}",
             (queue_id, *kinds),
         ).fetchone()[0]
 
@@ -573,6 +578,32 @@ class Store:
                             PostType(r["post_type"]), r["queue_id"], bool(r["enabled"]), pages,
                             r["created_at"]))
         return out
+
+    def get_slot(self, slot_id: int) -> Slot | None:
+        return next((s for s in self.list_slots() if s.id == slot_id), None)
+
+    def update_slot(
+        self,
+        slot_id: int,
+        weekdays: Iterable[str],
+        time: str,
+        post_type: PostType | str,
+        queue_id: int,
+        page_ids: Iterable[int],
+        name: str = "",
+    ) -> None:
+        """Change a weekly slot. Times already posted or planned keep their own record."""
+        page_ids = list(page_ids)
+        if not page_ids:
+            raise ValueError("a slot needs at least one page")
+        mask, hhmm, ptype = weekdays_to_mask(weekdays), _check_time(time), PostType(post_type)
+        with self._tx():
+            self.conn.execute(
+                "UPDATE slots SET name = ?, weekdays = ?, time = ?, post_type = ?, queue_id = ? WHERE id = ?",
+                (name, mask, hhmm, ptype, queue_id, slot_id))
+            self.conn.execute("DELETE FROM slot_pages WHERE slot_id = ?", (slot_id,))
+            self.conn.executemany(
+                "INSERT INTO slot_pages (slot_id, page_id) VALUES (?, ?)", [(slot_id, p) for p in page_ids])
 
     def set_slot_enabled(self, slot_id: int, enabled: bool) -> None:
         self.conn.execute("UPDATE slots SET enabled = ? WHERE id = ?", (int(enabled), slot_id))
@@ -618,6 +649,49 @@ class Store:
             out.append(FixedPost(r["id"], r["item_id"], PostType(r["post_type"]), r["run_at"],
                                  r["status"], pages))
         return out
+
+    def get_fixed_post(self, fixed_post_id: int) -> FixedPost | None:
+        return next((f for f in self.list_fixed_posts(None) if f.id == fixed_post_id), None)
+
+    def fixed_post_started(self, fixed_post_id: int) -> bool:
+        """True once posting has begun (or it was missed): it can no longer be changed."""
+        fp = self.get_fixed_post(fixed_post_id)
+        return fp is None or fp.status != "pending" or self.job_exists(f"fixed:{fixed_post_id}")
+
+    def update_fixed_post(self, fixed_post_id: int, post_type: PostType | str, run_at: datetime | str,
+                          page_ids: Iterable[int]) -> None:
+        page_ids = list(page_ids)
+        if not page_ids:
+            raise ValueError("a post needs at least one page")
+        if self.fixed_post_started(fixed_post_id):
+            raise ValueError("it is already being posted (or was missed), so it can't be changed")
+        ptype = PostType(post_type)
+        item = self.get_item(self.get_fixed_post(fixed_post_id).item_id)
+        if item is None or item.kind not in COMPATIBLE[ptype]:
+            raise ValueError(f"this content can't be posted as {ptype}")
+        when = run_at if isinstance(run_at, datetime) else datetime.fromisoformat(run_at)
+        if when.tzinfo is not None:
+            raise ValueError("run_at must be local wall-clock time without a timezone")
+        with self._tx():
+            self.conn.execute("UPDATE fixed_posts SET post_type = ?, run_at = ? WHERE id = ?",
+                              (ptype, when.isoformat(timespec="minutes"), fixed_post_id))
+            self.conn.execute("DELETE FROM fixed_post_pages WHERE fixed_post_id = ?", (fixed_post_id,))
+            self.conn.executemany("INSERT INTO fixed_post_pages (fixed_post_id, page_id) VALUES (?, ?)",
+                                  [(fixed_post_id, p) for p in page_ids])
+
+    def cancel_fixed_post(self, fixed_post_id: int) -> str | None:
+        """Cancel a one-off post that hasn't started. Content made just for it (in no queue) is
+        deleted; returns its file path, if any, so the library copy can be tidied up."""
+        if self.fixed_post_started(fixed_post_id):
+            raise ValueError("it is already being posted (or was missed), so it can't be cancelled")
+        fp = self.get_fixed_post(fixed_post_id)
+        item = self.get_item(fp.item_id)
+        with self._tx():
+            self.conn.execute("UPDATE fixed_posts SET status = 'cancelled' WHERE id = ?", (fixed_post_id,))
+            if item is not None and item.queue_id is None and item.used_at is None:
+                self.conn.execute("DELETE FROM items WHERE id = ?", (item.id,))
+                return item.file_path
+        return None
 
     def set_fixed_status(self, fixed_post_id: int, status: str) -> None:
         self.conn.execute("UPDATE fixed_posts SET status = ? WHERE id = ?", (status, fixed_post_id))

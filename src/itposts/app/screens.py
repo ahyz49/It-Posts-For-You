@@ -19,6 +19,7 @@ from itposts.app.base import Placeholder, Screen, fit_rows, label, plain_list
 from itposts.app.context import AppContext
 from itposts.app.library_screen import LibraryScreen
 from itposts.app.pages import PagesScreen
+from itposts.app.schedule import ScheduleScreen
 from itposts.events import ATTENTION, TITLES, EventKind
 from itposts.planner import plan_ahead
 
@@ -62,8 +63,8 @@ class HomeScreen(Screen):
 
         self.layout_.addWidget(label("Coming up", "section"))
         self.coming = plain_list(self.COMING)
-        self.coming_empty = label("Nothing planned yet. Weekly posting times come with the Schedule "
-                                   "screen (for now: itposts slot add).", "hint")
+        self.coming_empty = label("Nothing planned yet. Add weekly posting times on the Schedule "
+                                   "screen.", "hint")
         self.layout_.addWidget(self.coming)
         self.layout_.addWidget(self.coming_empty)
 
@@ -124,12 +125,6 @@ class HomeScreen(Screen):
     def mark_seen(self) -> None:
         self.store.mark_events_seen()
         self.refresh()
-
-
-class ScheduleScreen(Placeholder):
-    title = "Schedule"
-    subtitle = "Weekly posting times and one-off posts."
-    coming = "Coming in task 7: weekday and time drop-downs, post type, queue and Pages."
 
 
 class UpcomingScreen(Placeholder):

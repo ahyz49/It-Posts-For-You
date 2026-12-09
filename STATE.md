@@ -41,7 +41,9 @@
 - **Last done (Phase 2 task 6):** Preview window (Library → pick an item → Preview…): post type
   choice, the picture as posted (videos: one shaped frame), post text, size/length, list of changes.
   v0.13.0. Owner's test passed.
-- **Next step:** Phase 2 task 7 (Schedule screen), when the owner says go.
+- **Last done (Phase 2 task 7, code):** Schedule screen (weekly times + one-off posts). v0.14.0.
+  Waiting on the owner's test (they set up their real schedule).
+- **Next step:** owner tests task 7, then Phase 2 task 8 (Upcoming).
 - **Owner reminder:** an old daily 17:45 photo test slot (queue 'Test') was still on; told them to remove it.
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at

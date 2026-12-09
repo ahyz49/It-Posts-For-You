@@ -68,6 +68,10 @@ how they look is checked by you with screenshots.
   One-off posts: date + time picker, content picker (from a queue or new), Pages. DB addition:
   update slot.
   *Verify:* tests for add/edit/delete and validation; you set up your real schedule.
+  *Done (code, v0.14.0):* `app/schedule.py` (weekly times table with On tick boxes, add/edit
+  dialog, empty-queue warning before saving; one-off posts from a queue or new text/quote/file,
+  edit and cancel until posting starts). DB: update_slot, get_slot, update/cancel/get fixed post;
+  items planned for a one-off post are no longer taken by weekly times. Waiting on your test.
 - [ ] 8. **Upcoming:** the next 14 days from the planner, grouped by day, with "Skip this one",
   "Post now" and "Edit slot"; below it, recent posts with links to Facebook and failures with
   the reason. Scheduler additions: skip an occurrence, post an occurrence now.

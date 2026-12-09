@@ -6,8 +6,6 @@
   text; Story: drawn on the image). Windows-only and English confirmed. The old Windows quote
   poster is kept in `legacy/fb-poster/` for reference; its render code will be reused for quote cards.
 - **Last done (task 1):** package skeleton (`src/itposts`), `itposts --version` command, pytest + ruff,
-  GitHub Actions CI for Windows + Linux. Lint and tests pass locally.
-- **Blocked:** pushing. The Claude GitHub App lacks access to the repo, so commits are local only and the
-  CI has not run yet.
-- **Next step:** owner fixes GitHub access → push and confirm CI is green; then task 2 (data model).
+  GitHub Actions CI for Windows + Linux. CI is green on both.
+- **Next step:** task 2 (data model).
 - **Open questions:** a test Facebook Page for real posting tests (needed at task 5).

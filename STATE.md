@@ -32,8 +32,9 @@
   Owner's test passed (posted from the tray, pause/resume, quit).
 - **Last done (Phase 2 task 3, code):** Pages screen (health checked in the background when opened
   if over 1 h old, and with Check again; on/off; remove keeps history; reconnect explains
-  `itposts connect`). v0.10.0. Waiting on the owner's test.
-- **Next step:** owner tests task 3, then Phase 2 task 4 (setup wizard).
+  `itposts connect`). v0.10.0. Owner's test passed (real Page: Working).
+- **Next step:** Phase 2 task 4 (setup wizard).
+- **Owner reminder:** an old daily 17:45 photo test slot (queue 'Test') was still on; told them to remove it.
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at
   developers.facebook.com/documentation/<path>.md).

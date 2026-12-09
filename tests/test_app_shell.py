@@ -3,6 +3,7 @@ import sys
 import threading
 
 import pytest
+from PySide6.QtCore import Qt
 
 from itposts import db, paths
 from itposts.app.screens import SCREENS
@@ -103,3 +104,14 @@ def test_window_and_scheduler_threads_can_write_at_once(store):
     other.close()
     assert errors == []
     assert store.get_state("a199") == store.get_state("b199") == "x"
+
+
+def test_bring_to_front_unminimizes_and_keeps_maximized(store, tmp_path, qtbot):
+    win = MainWindow(store, settings_file=tmp_path / "window.ini")
+    qtbot.addWidget(win)
+    win.showMaximized()
+    win.setWindowState(win.windowState() | Qt.WindowState.WindowMinimized)
+    win.bring_to_front()
+    assert not win.windowState() & Qt.WindowState.WindowMinimized
+    assert win.windowState() & Qt.WindowState.WindowMaximized
+    assert win.isVisible()

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import ctypes
+import sys
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, QSize
+from PySide6.QtCore import QSettings, QSize, Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -84,9 +86,18 @@ class MainWindow(QMainWindow):
         self.stack.currentWidget().refresh()
 
     def bring_to_front(self) -> None:
-        self.showNormal()
+        """Show the window on top, un-minimized; a maximized window stays maximized."""
+        if not self.isVisible():
+            self.show()
+        state = self.windowState() & ~Qt.WindowState.WindowMinimized
+        self.setWindowState(state | Qt.WindowState.WindowActive)
         self.raise_()
         self.activateWindow()
+        if sys.platform == "win32":
+            try:
+                ctypes.windll.user32.SetForegroundWindow(int(self.winId()))
+            except Exception:  # noqa: BLE001 - at worst the taskbar button flashes instead
+                pass
 
     # remembering size and place ------------------------------------------------
     def _restore(self) -> None:

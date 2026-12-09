@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import ctypes
 import getpass
 import hashlib
+import sys
 
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
@@ -18,12 +20,23 @@ def server_name(tag: str = "") -> str:
     return "ITPostsForYou-" + hashlib.sha1(f"{user}|{tag}".encode()).hexdigest()[:12]
 
 
+def allow_other_window_to_take_focus() -> None:
+    """Windows only lets the program the user just started bring a window to the front. The second
+    start (which the user did just start) passes that right on, so the open copy may use it."""
+    if sys.platform == "win32":
+        try:
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)   # ASFW_ANY
+        except Exception:  # noqa: BLE001 - at worst the taskbar button flashes instead
+            pass
+
+
 def ask_running_copy_to_show(name: str, timeout_ms: int = 500) -> bool:
     """True if another copy is running (it has been asked to show its window)."""
     sock = QLocalSocket()
     sock.connectToServer(name)
     if not sock.waitForConnected(timeout_ms):
         return False
+    allow_other_window_to_take_focus()
     sock.write(b"show\n")
     sock.flush()
     sock.waitForBytesWritten(timeout_ms)

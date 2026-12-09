@@ -4,9 +4,11 @@
 (Phase 2) will sit on top of.
 
 ## Tasks
-- [ ] 1. **Project skeleton:** `src/itposts/` package, `pyproject.toml`, pytest, ruff,
+- [x] 1. **Project skeleton:** `src/itposts/` package, `pyproject.toml`, pytest, ruff,
   `.gitignore`, GitHub Actions running tests on Windows + Linux.
   *Verify:* CI is green on an empty test.
+  *Note:* lint + 4 tests pass locally (Linux, Python 3.13). The CI run on GitHub (Windows + Linux,
+  Python 3.12) is waiting for push access to the repo.
 - [ ] 2. **Data model:** SQLite tables for pages, content items, queues, recurring slots,
   fixed posts and post history, plus a schema-version table for upgrades.
   *Verify:* unit tests create, read and upgrade the database.

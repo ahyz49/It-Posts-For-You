@@ -5,3 +5,8 @@ out/
 config.json
 state.json
 *.log
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/

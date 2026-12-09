@@ -18,6 +18,7 @@ from itposts.db import open_db
 from itposts.facebook.connect import REQUIRED_SCOPES, ConnectError, check_pages, connect
 from itposts.facebook.graph import GraphClient
 from itposts.log import setup_logging
+from itposts.secret_input import ask_secret, clean, is_app_secret, is_user_token
 from itposts.vault import Vault, VaultUnavailableError
 
 
@@ -49,10 +50,22 @@ def _choose(pages):
 def cmd_connect(store, vault, settings) -> int:
     print("Connect Facebook Pages. You need your app's App ID and App Secret, and a User token")
     print(f"from Graph API Explorer with: {', '.join(REQUIRED_SCOPES)}.")
-    print("Hidden prompts show nothing while you paste (Ctrl+V or right-click). Just press Enter.\n")
-    app_id = input(f"App ID [{settings.fb_app_id}]: ").strip() or settings.fb_app_id
-    app_secret = getpass("App Secret (hidden): ")
-    token = getpass("User token (hidden): ")
+    print("For the App Secret and the token: copy it, then just press Enter at the prompt.")
+    print("The tool reads what you copied. Nothing is shown on screen.\n")
+    app_id = clean(input(f"App ID [{settings.fb_app_id}]: ")) or settings.fb_app_id
+    try:
+        app_secret = ask_secret(
+            "App Secret", is_app_secret,
+            "It should be 32 letters and digits: App settings → Basic → App Secret → Show, then copy.",
+            prompt=getpass,
+        )
+        token = ask_secret(
+            "User token", is_user_token,
+            "It should start with EAA: copy the whole Access Token from Graph API Explorer.",
+            prompt=getpass,
+        )
+    except ValueError as e:
+        raise ConnectError(str(e)) from None
     pages = connect(GraphClient(), store, vault, app_id, app_secret, token, choose=_choose)
     settings.fb_app_id = app_id
     settings.save()

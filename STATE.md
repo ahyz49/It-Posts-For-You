@@ -15,6 +15,9 @@
 - **Last done (task 4, code):** Graph API client (v26.0; v21.0 is removed on 2027-01-21), connect
   flow (short token → long-lived → Pages → tokens saved in the vault), health check, and the
   `itposts connect`, `pages` and `check` commands. 68 tests pass.
+- **Fix from the real test (v0.1.1):** in the classic PowerShell console a hidden prompt receives Ctrl+V
+  as a control character, so the App Secret never arrived ("Error validating client secret"). Secret
+  prompts now read the clipboard on Enter and check the shape (32-char secret, EAA… token) first.
 - **Waiting on owner:** run `docs/testing/01-connect-a-page.md` on Windows with a real Page and send back
   the `check` output.
 - **Next step:** after that test, tick task 4; then task 5 (publishers).

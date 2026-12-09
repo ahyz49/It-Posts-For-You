@@ -48,3 +48,19 @@ def test_check_with_nothing_connected(wired, capsys):
 def test_pages_empty(capsys):
     assert cli.main(["pages"]) == 0
     assert "itposts connect" in capsys.readouterr().out
+
+
+def test_connect_when_ctrl_v_does_not_paste(wired, monkeypatch, capsys):
+    """Classic console: hidden prompts get ^V; the tool reads the clipboard instead."""
+    from itposts import secret_input
+
+    answers = iter([APP_ID, ""])
+    clipboard = iter([APP_SECRET, SHORT])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+    monkeypatch.setattr(cli, "getpass", lambda _: "\x16")
+    monkeypatch.setattr(secret_input, "read_clipboard", lambda: next(clipboard))
+    assert cli.main(["connect"]) == 0
+    out = capsys.readouterr().out
+    assert "App Secret received (32 characters)" in out
+    assert "Connected: Daily Motivation, Cooking Tips" in out
+    assert APP_SECRET not in out and SHORT not in out

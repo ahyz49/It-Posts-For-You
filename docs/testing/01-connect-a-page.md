@@ -25,7 +25,7 @@ Check it worked:
 py -m itposts --version
 ```
 
-It should print `IT Posts For You 0.1.0`.
+It should print `IT Posts For You 0.1.1` (or newer).
 
 ## 3. Create your Facebook app and a token
 
@@ -49,9 +49,14 @@ py -m itposts connect
 ```
 
 It asks for:
-- **App ID**: type or paste it;
-- **App Secret** and **User token**: these prompts are hidden. Paste with **Ctrl+V** (or
-  right-click in older windows). Nothing appears on screen; just press Enter.
+- **App ID**: type or paste it, then press Enter;
+- **App Secret**: copy it (App settings → Basic → Show → select → Ctrl+C), then just press
+  **Enter** at the prompt. The tool reads what you copied and confirms with
+  "App Secret received (32 characters)". Nothing secret is shown on screen.
+- **User token**: copy the whole Access Token from Graph API Explorer, then press **Enter**.
+
+(Don't press Ctrl+V at these prompts: in the classic PowerShell window it doesn't paste there.
+If you did, no harm done: the tool notices and reads the clipboard instead.)
 
 Then it lists your Pages. Type the number(s) to connect, or press Enter for all.
 

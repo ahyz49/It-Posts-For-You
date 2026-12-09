@@ -57,6 +57,11 @@ how they look is checked by you with screenshots.
   photo, 9:16 version, quote card, Story with title/description; a frame for videos) plus the
   list of changes, made in a worker.
   *Verify:* tests that previews come out at the right sizes; you check a few by eye.
+  *Done (code, v0.13.0):* `preview.py` (photos and quote cards go through the same `prepare` as
+  posting; videos give one frame shaped like the fixed video, via `media.video_still`, no full
+  encode), `app/preview_dialog.py` (made in the background; only the latest choice is shown; its
+  files are removed on close), "Preview…" button in the Library (starts on the type the queue's
+  weekly slots post). Waiting on your test.
 - [ ] 7. **Schedule screen:** weekly slots table; add/edit dialog with weekday checkboxes
   (+ "every day"), time drop-downs (hour, minutes in 5-minute steps), post type, queue, Pages
   checklist, name; on/off; delete; warns when the queue has nothing that post type can use.

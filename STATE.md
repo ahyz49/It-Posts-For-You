@@ -38,7 +38,10 @@
 - **Last done (Phase 2 task 5):** Library screen (queues; add files by button or drag-and-drop,
   copied in the background; thumbnails; text/quote dialogs; edit title/description; reorder;
   delete; already posted). v0.12.0; owner's test passed. v0.12.1: square tiles, status clears on queue change.
-- **Next step:** Phase 2 task 6 (preview), when the owner says go.
+- **Last done (Phase 2 task 6, code):** Preview window (Library → pick an item → Preview…): post type
+  choice, the picture as posted (videos: one shaped frame), post text, size/length, list of changes.
+  v0.13.0. Waiting on the owner's test.
+- **Next step:** owner tests task 6, then Phase 2 task 7 (Schedule screen).
 - **Owner reminder:** an old daily 17:45 photo test slot (queue 'Test') was still on; told them to remove it.
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at

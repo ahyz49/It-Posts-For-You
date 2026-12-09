@@ -413,11 +413,7 @@ def _fix_video(path: Path, post_type: PostType, out_dir: Path, limits: Limits) -
     if plan.duration:
         args += ["-t", f"{plan.duration:.3f}"]
     if plan.reencode_video:
-        chain = ";".join(f for f in plan.filters if "[" in f)  # a split/overlay graph, if any
-        simple = [f for f in plan.filters if "[" not in f]
-        head = f"[0:v]{chain}[pad];[pad]" if chain else "[0:v]"
-        graph = head + ",".join([*simple, "setsar=1", "format=yuv420p"]) + "[v]"
-        args += ["-filter_complex", graph, "-map", "[v]"]
+        args += ["-filter_complex", _graph(plan.filters), "-map", "[v]"]
         args += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-profile:v", "high"]
         if plan.fps:
             args += ["-r", str(plan.fps)]
@@ -440,6 +436,49 @@ def _fix_video(path: Path, post_type: PostType, out_dir: Path, limits: Limits) -
         raise MediaError(f"Couldn't fix {path.name}: {tail or 'ffmpeg failed'}")
     _check_result(out, post_type, limits, path.name)
     return Fixed(out, plan.changes)
+
+
+def _graph(filters: list[str]) -> str:
+    """The ffmpeg filter graph for a plan's filters, ending in the output label [v]."""
+    chain = ";".join(f for f in filters if "[" in f)  # a split/overlay graph, if any
+    simple = [f for f in filters if "[" not in f]
+    head = f"[0:v]{chain}[pad];[pad]" if chain else "[0:v]"
+    return head + ",".join([*simple, "setsar=1", "format=yuv420p"]) + "[v]"
+
+
+@dataclass
+class Still:
+    """One frame of a video, shaped exactly as the fixed video will be (for the preview)."""
+
+    path: Path
+    info: VideoInfo          # the original video
+    plan: VideoPlan          # what fixing it will change
+    at: float                # where the frame was taken, in seconds
+
+    @property
+    def seconds(self) -> float:
+        """How long the posted video will be."""
+        return self.plan.duration or self.info.duration
+
+
+def video_still(path: Path, post_type: PostType, out: Path, limits: Limits = DEFAULT_LIMITS) -> Still:
+    """A frame of the video after the same shaping as `fix`, without encoding the whole video."""
+    path = Path(path)
+    if not path.is_file():
+        raise MediaError(f"The file is missing: {path}. Was it moved or deleted?")
+    if post_type not in (PostType.VIDEO, PostType.REEL, PostType.STORY):
+        raise MediaError(f"A {post_type} post needs a picture, not the video {path.name}.")
+    info = probe(path)
+    plan = plan_video(info, post_type, path.suffix, limits)
+    at = min(1.0, info.duration / 2) if info.duration else 0.0   # 1 s in: past any fade from black
+    shaping = [f for f in plan.filters if not f.startswith("tpad")]   # length changes don't show
+    out.parent.mkdir(parents=True, exist_ok=True)
+    done = _run(["-y", "-ss", f"{at:.3f}", "-i", str(path), "-filter_complex", _graph(shaping),
+                 "-map", "[v]", "-frames:v", "1", "-q:v", "3", "-update", "1", str(out)])
+    if done.returncode != 0 or not out.is_file():
+        tail = " ".join(done.stderr.strip().splitlines()[-2:])
+        raise MediaError(f"Couldn't take a frame from {path.name}: {tail or 'ffmpeg failed'}")
+    return Still(out, info, plan, at)
 
 
 def overlay_video(path: Path, layer: Path, out: Path) -> Path:

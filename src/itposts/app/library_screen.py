@@ -33,7 +33,8 @@ from PySide6.QtWidgets import (
 from itposts.app.background import run_in_background
 from itposts.app.base import Screen, label
 from itposts.app.context import AppContext
-from itposts.db import Item, ItemKind
+from itposts.app.preview_dialog import PreviewDialog
+from itposts.db import COMPATIBLE, Item, ItemKind, PostType
 from itposts.library import MEDIA_SUFFIXES, LibraryError, copy_in, forget_file, is_media, kind_of
 from itposts.log import get_logger
 from itposts.thumbs import thumbnail
@@ -283,8 +284,11 @@ class LibraryScreen(Screen):
         self.up_button = QPushButton("Move up")
         self.down_button = QPushButton("Move down")
         self.edit_button = QPushButton("Edit…")
+        self.preview_button = QPushButton("Preview…")
+        self.preview_button.setToolTip("See how it will look on Facebook, and what the app changes first")
         self.delete_item_button = QPushButton("Delete")
-        for b in (self.up_button, self.down_button, self.edit_button, self.delete_item_button):
+        for b in (self.up_button, self.down_button, self.edit_button, self.preview_button,
+                  self.delete_item_button):
             tools.addWidget(b)
         tools.addStretch(1)
         self.status = label("", "hint")
@@ -293,6 +297,7 @@ class LibraryScreen(Screen):
         self.up_button.clicked.connect(lambda: self.move(-1))
         self.down_button.clicked.connect(lambda: self.move(1))
         self.edit_button.clicked.connect(self.edit_item)
+        self.preview_button.clicked.connect(self.preview_item)
         self.delete_item_button.clicked.connect(lambda: self.delete_item(self.items))
 
         used_head = QHBoxLayout()
@@ -417,6 +422,7 @@ class LibraryScreen(Screen):
         self.up_button.setEnabled(picked and row > 0)
         self.down_button.setEnabled(picked and row < self.items.count() - 1)
         self.edit_button.setEnabled(picked)
+        self.preview_button.setEnabled(picked)
         self.delete_item_button.setEnabled(picked)
         self.delete_used_button.setEnabled(self.used.isVisible() and self.used.currentItem() is not None)
 
@@ -563,6 +569,28 @@ class LibraryScreen(Screen):
             return
         self.store.update_item(item.id, **values)
         self._load_items(select=item.id)
+
+    def preview_item(self) -> None:
+        item_id = self._current_id(self.items)
+        item = self.store.get_item(item_id) if item_id is not None else None
+        if item is None:
+            return
+        self.show_preview(item, self._usual_type(item))
+
+    def _usual_type(self, item: Item) -> PostType | None:
+        """How this queue's weekly slots post it, so the preview starts there."""
+        for slot in self.store.list_slots():
+            if slot.queue_id == item.queue_id and item.kind in COMPATIBLE[slot.post_type]:
+                return slot.post_type
+        return None
+
+    def _page_name(self) -> str:
+        pages = [p for p in self.store.list_pages() if p.enabled] or self.store.list_pages()
+        return pages[0].name if len(pages) == 1 else ""
+
+    def show_preview(self, item: Item, post_type: PostType | None) -> None:
+        """Opens the Preview window (tests replace this)."""
+        PreviewDialog(self, item, post_type, page_name=self._page_name()).exec()
 
     def move(self, step: int) -> None:
         item_id = self._current_id(self.items)

@@ -38,7 +38,13 @@ def find_page(store, wanted: str):
 
 
 def backgrounds() -> list[Path]:
-    return sorted(p for p in paths.backgrounds_dir().iterdir() if p.is_file())
+    folder = paths.backgrounds_dir()
+    return sorted(p for p in folder.iterdir() if p.is_file()) if folder.is_dir() else []
+
+
+def prepare_options() -> dict:
+    """The user's quote-card look, as posting and the preview both use it."""
+    return {"brand": Brand.from_settings(paths.Settings.load()), "backgrounds": backgrounds()}
 
 
 def library_copy(src: Path) -> Path:
@@ -235,11 +241,8 @@ def _print_event(e: Event) -> None:
 def build_scheduler(store, vault, publisher=None) -> Scheduler:
     """The real scheduler, as ``itposts run`` and the desktop app use it."""
 
-    def options() -> dict:
-        return {"brand": Brand.from_settings(paths.Settings.load()), "backgrounds": backgrounds()}
-
     return Scheduler(store, vault, publisher or FacebookPublisher(GraphClient()),
-                     paths.media_dir() / "work", prepare_options=options)
+                     paths.media_dir() / "work", prepare_options=prepare_options)
 
 
 def cmd_run(store, vault, args, *, publisher=None, sleep=clock.sleep) -> int:

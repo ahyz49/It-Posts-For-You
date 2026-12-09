@@ -41,6 +41,7 @@ from itposts.thumbs import thumbnail
 log = get_logger()
 
 ID = Qt.ItemDataRole.UserRole
+FILE = Qt.ItemDataRole.UserRole + 1       # the item's file, so thumbnails need no database
 ICON = QSize(88, 88)
 NAMES = {ItemKind.IMAGE: "photo", ItemKind.VIDEO: "video", ItemKind.TEXT: "text", ItemKind.QUOTE: "quote"}
 FILE_FILTER = "Photos and videos (" + " ".join(f"*{s}" for s in sorted(MEDIA_SUFFIXES)) + ");;All files (*)"
@@ -373,6 +374,7 @@ class LibraryScreen(Screen):
     def _icon_for(self, item: Item, row: QListWidgetItem) -> QIcon:
         if item.kind in (ItemKind.TEXT, ItemKind.QUOTE) or not item.file_path:
             return self._tiles[item.kind]
+        row.setData(FILE, item.file_path)
         cached = self._icons.get(item.file_path)
         if cached is not None:
             return cached
@@ -390,8 +392,7 @@ class LibraryScreen(Screen):
         self._icons[file_path] = icon
         for lst in (self.items, self.used):
             for i in range(lst.count()):
-                item = self.store.get_item(lst.item(i).data(ID))
-                if item is not None and item.file_path == file_path:
+                if lst.item(i).data(FILE) == file_path:
                     lst.item(i).setIcon(icon)
 
     def _update_buttons(self) -> None:

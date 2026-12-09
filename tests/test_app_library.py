@@ -38,6 +38,7 @@ class Env:
 
     def wait_added(self, s):
         self.qtbot.waitUntil(lambda: s.adding == 0, timeout=10000)
+        self.qtbot.waitUntil(lambda: not s._making, timeout=20000)   # thumbnails done too
 
 
 @pytest.fixture

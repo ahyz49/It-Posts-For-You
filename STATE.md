@@ -35,10 +35,10 @@
   `itposts connect`). v0.10.0. Owner's test passed (real Page: Working).
 - **Last done (Phase 2 task 4, code):** setup wizard (welcome, create app, App ID + Secret, token,
   pick Pages, check). v0.11.0. Owner reconnected their real Page with it (saved secret reused): working.
-- **Last done (Phase 2 task 5, code):** Library screen (queues; add files by button or drag-and-drop,
+- **Last done (Phase 2 task 5):** Library screen (queues; add files by button or drag-and-drop,
   copied in the background; thumbnails; text/quote dialogs; edit title/description; reorder;
-  delete; already posted). v0.12.0. Waiting on the owner's test.
-- **Next step:** owner tests task 5, then Phase 2 task 6 (preview).
+  delete; already posted). v0.12.0; owner's test passed. v0.12.1: square tiles, status clears on queue change.
+- **Next step:** Phase 2 task 6 (preview), when the owner says go.
 - **Owner reminder:** an old daily 17:45 photo test slot (queue 'Test') was still on; told them to remove it.
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at

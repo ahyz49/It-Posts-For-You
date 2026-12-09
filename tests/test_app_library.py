@@ -115,6 +115,13 @@ def test_add_files_with_the_button_copies_them_and_makes_thumbnails(env, qtbot):
     assert "Added 2. Skipped 1: notes.txt isn't a photo or video" in s.status.text()
     qtbot.waitUntil(lambda: len(s._icons) == 2 and not s._making, timeout=15000)   # thumbnails arrive later
     assert not s.items.item(0).icon().isNull()
+    for icon in s._icons.values():                 # square tiles, so the text lines up
+        size = icon.availableSizes()[0]
+        assert size.width() == size.height()
+    other = env.store.add_queue("Other")
+    s.refresh()
+    s.queues.setCurrentRow([s.queues.item(i).data(ID) for i in range(s.queues.count())].index(other))
+    assert s.status.text() == ""                   # the "Added 2" message was about the other queue
 
 
 def test_dropping_files_and_folders_from_file_explorer(env):

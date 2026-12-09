@@ -43,7 +43,7 @@ how they look is checked by you with screenshots.
   *Done (code, v0.11.0):* `app/wizard.py` (QWizard; Facebook calls in the background; fields
   hidden; saved secret reused on reconnect), `app/wizard_text.py` (all Meta steps); opens on first
   start and from Add Pages / Reconnect; `connect.finish_connect`. Owner reconnected their real Page with it.
-- [ ] 5. **Content library:** queues on the left (add / rename / delete, items waiting per type);
+- [x] 5. **Content library:** queues on the left (add / rename / delete, items waiting per type);
   items on the right with thumbnails (photos via Pillow, videos via an ffmpeg frame; cached);
   add with a button or by dragging files in (copied into the library), add text / quote dialog,
   edit title + description, reorder (up / down and drag), delete; used items shown greyed under
@@ -51,7 +51,8 @@ how they look is checked by you with screenshots.
   *Verify:* tests for each action and the DB additions; you add your own photos and videos.
   *Done (code, v0.12.0):* `app/library_screen.py`, `library.py` (copy in / tidy up), `thumbs.py`
   (cached; video frame with a play sign); DB rename/delete queue, update/move/reorder item,
-  counts, used items, item_busy. Waiting on your test.
+  counts, used items, item_busy. Owner's test passed (drag-in, thumbnails, title, text). v0.12.1:
+  square thumbnail tiles so the text lines up; the status message clears when you change queue.
 - [ ] 6. **Preview:** pick an item and a post type → shows what will actually be posted (fixed
   photo, 9:16 version, quote card, Story with title/description; a frame for videos) plus the
   list of changes, made in a worker.

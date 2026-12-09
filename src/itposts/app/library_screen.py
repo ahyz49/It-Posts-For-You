@@ -92,6 +92,17 @@ def _tile(kind: ItemKind) -> QIcon:
     return QIcon(pm)
 
 
+def square(pm: QPixmap) -> QPixmap:
+    """The thumbnail centred on a square tile, so every row's text starts at the same place."""
+    side = max(pm.width(), pm.height(), 1)
+    tile = QPixmap(side, side)
+    tile.fill(QColor("#eef1f4"))
+    p = QPainter(tile)
+    p.drawPixmap((side - pm.width()) // 2, (side - pm.height()) // 2, pm)
+    p.end()
+    return tile
+
+
 def media_in(paths: list[Path]) -> list[Path]:
     """Files as dropped or picked: folders are opened (one level), other files are kept as they
     are, so that unsupported ones can be reported."""
@@ -317,17 +328,22 @@ class LibraryScreen(Screen):
             it.setToolTip(f"{name}: {counts}")
             it.setData(ID, qid)
             self.queues.addItem(it)
-        self.queues.blockSignals(False)
         ids = [self.queues.item(i).data(ID) for i in range(self.queues.count())]
         if keep not in ids:
             keep = ids[0] if ids else None
-        self.queue_id = keep
         if keep is not None:
-            self.queues.setCurrentRow(ids.index(keep))
+            self.queues.setCurrentRow(ids.index(keep))   # quietly: reloading isn't picking a queue
+        self.queues.blockSignals(False)
+        if keep != self.queue_id:
+            self.status.setText("")
+        self.queue_id = keep
         self._load_items()
 
     def _queue_picked(self, current, _previous) -> None:
-        self.queue_id = current.data(ID) if current else None
+        new = current.data(ID) if current else None
+        if new != self.queue_id:
+            self.status.setText("")              # messages belong to the queue they were about
+        self.queue_id = new
         self._load_items()
 
     def _queue_name(self) -> str:
@@ -388,7 +404,7 @@ class LibraryScreen(Screen):
 
     def _thumb_ready(self, file_path: str, out: Path) -> None:
         self._making.discard(file_path)
-        icon = QIcon(str(out))
+        icon = QIcon(square(QPixmap(str(out))))
         self._icons[file_path] = icon
         for lst in (self.items, self.used):
             for i in range(lst.count()):
@@ -425,6 +441,7 @@ class LibraryScreen(Screen):
             self.tell("New queue", f"There's already a queue called “{name}”.")
             return
         self.queue_id = self.store.add_queue(name)
+        self.status.setText("")
         log.info("queue %s added", name)
         self.refresh()
 
@@ -459,6 +476,7 @@ class LibraryScreen(Screen):
             forget_file(self.store, path)
         log.info("queue %s deleted", name)
         self.queue_id = None
+        self.status.setText("")
         self.refresh()
 
     # adding -------------------------------------------------------------------------

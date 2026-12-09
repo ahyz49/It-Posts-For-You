@@ -96,7 +96,7 @@
   queue or Page are notified at most once per 12 h (still saved). Messages pass the secret
   redaction. A broken listener never stops posting. `post-now` writes to it too; new `itposts log
   [--attention]`. 12 new tests. v0.6.0. The Windows pop-up itself is plugged in by task 10 / Phase 2.
-- [ ] 10. **CLI and dry-run:** `itposts run` (scheduler loop), `itposts dry-run --days 7`
+- [x] 10. **CLI and dry-run:** `itposts run` (scheduler loop), `itposts dry-run --days 7`
   (prints what would post), `itposts post-now`.
   *Verify:* a 7-day dry-run on sample data matches the schedule by hand.
   *Note:* `itposts run` (`cli_plan.py`): ticks every 30 s, prints events, Windows notifications
@@ -106,7 +106,8 @@
   like the scheduler (test: a hand-worked week matches, and the real scheduler then posts exactly
   that). Content/schedule commands until the GUI: `queue add/list/show`, `add` (files are copied into
   the app's library), `slot add/list/remove`, `schedule`. 15 new tests. v0.7.0.
-  **Waiting:** owner's end-to-end test (`docs/testing/05-run-on-schedule.md`).
+  **Real test passed (2026-12-09):** on the owner's PC a slot and a one-off post published by
+  themselves under `itposts run`; the Windows notification showed; a second copy refused to start.
 
 ## Risks and open questions
 - Facebook's current limits for Reels and Stories (lengths, sizes) and the API version need checking first.

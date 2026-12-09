@@ -1,15 +1,15 @@
 # Roadmap: IT Posts For You
 
-## Phase 1: Posting engine (no interface yet)
+## Phase 1: Posting engine (no interface yet) ✅ done 2026-12-09
 Goal: everything that posts and schedules works and is tested, driven from a command line.
 Done when:
-- [ ] Every post type (photo, text, feed video, Reel, photo Story, video Story) publishes to a real test Page
-- [ ] Media fixer turns off-spec photos and videos into valid ones for each type
-- [ ] Recurring slots and fixed posts produce the right posts at the right times, with no doubles after a restart or catch-up
-- [ ] Empty queue → slot skipped and a notification event recorded
-- [ ] Quote-card generator works as a content source
-- [ ] Optional title + description: post text for feed photos and videos, drawn on the image for photo Stories
-- [ ] Automated tests pass
+- [x] Every post type (photo, text, feed video, Reel, photo Story, video Story) publishes to a real test Page
+- [x] Media fixer turns off-spec photos and videos into valid ones for each type
+- [x] Recurring slots and fixed posts produce the right posts at the right times, with no doubles after a restart or catch-up
+- [x] Empty queue → slot skipped and a notification event recorded
+- [x] Quote-card generator works as a content source
+- [x] Optional title + description: post text for feed photos and videos, drawn on the image for photo Stories
+- [x] Automated tests pass
 
 ## Phase 2: Desktop app
 Goal: a non-technical person can do everything from windows and drop-downs.

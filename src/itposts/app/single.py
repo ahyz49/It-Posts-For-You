@@ -27,6 +27,9 @@ def ask_running_copy_to_show(name: str, timeout_ms: int = 500) -> bool:
     sock.write(b"show\n")
     sock.flush()
     sock.waitForBytesWritten(timeout_ms)
+    # Wait for the reply before leaving: on Windows a pipe closed straight after a write can
+    # lose the message before the running copy reads it.
+    sock.waitForReadyRead(max(timeout_ms, 2000))
     sock.disconnectFromServer()
     return True
 
@@ -55,6 +58,9 @@ class SingleInstance(QObject):
     def _read_all(self) -> None:
         for sock in list(self._sockets):
             if b"show" in bytes(sock.readAll()):
+                if sock.state() == QLocalSocket.LocalSocketState.ConnectedState:
+                    sock.write(b"ok\n")
+                    sock.flush()
                 self.show_requested.emit()
             if sock.state() == QLocalSocket.LocalSocketState.UnconnectedState:
                 self._sockets.remove(sock)

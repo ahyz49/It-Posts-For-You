@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import threading
 
 import pytest
@@ -61,8 +63,16 @@ def test_a_second_start_brings_the_window_to_the_front(qtbot):
     name = server_name("test")
     assert not ask_running_copy_to_show(name, timeout_ms=200)      # nothing running yet
     single = SingleInstance(name)
-    with qtbot.waitSignal(single.show_requested, timeout=3000):
-        assert ask_running_copy_to_show(name)
+    # the second start is a separate process, as it is for real
+    code = (
+        "import sys; from PySide6.QtCore import QCoreApplication; "
+        "from itposts.app.single import ask_running_copy_to_show as ask; "
+        f"app = QCoreApplication([]); sys.exit(0 if ask({name!r}, 2000) else 1)"
+    )
+    with qtbot.waitSignal(single.show_requested, timeout=15000):
+        second = subprocess.Popen([sys.executable, "-c", code])
+    qtbot.waitUntil(lambda: second.poll() is not None, timeout=15000)
+    assert second.returncode == 0
     single.server.close()
 
 

@@ -86,9 +86,16 @@
   clock going back, empty queue, retries, reconnect, Reel limit). v0.5.0.
   Known limit: a crash in the instant between Facebook accepting a post and the app recording it
   can repeat that one post; Facebook's API has no way to make a publish call idempotent.
-- [ ] 9. **Events and log:** one event stream (posted, failed, queue empty, token problem)
+- [x] 9. **Events and log:** one event stream (posted, failed, queue empty, token problem)
   written to the log, for Phase 2 to show as notifications.
   *Verify:* tests; the log is readable.
+  *Done (2026-12-09):* `events.py` `EventStream.emit()` saves each event in the DB (schema v3 `events`
+  table, kept 90 days, seen/unseen for an unread badge), writes it to logs/itposts.log (warnings for
+  things that need the user), calls subscribed listeners (the Phase 2 window), and calls the notifier
+  for failed / queue empty / queue low / missed / reconnect / Reel limit. Repeats about the same
+  queue or Page are notified at most once per 12 h (still saved). Messages pass the secret
+  redaction. A broken listener never stops posting. `post-now` writes to it too; new `itposts log
+  [--attention]`. 12 new tests. v0.6.0. The Windows pop-up itself is plugged in by task 10 / Phase 2.
 - [ ] 10. **CLI and dry-run:** `itposts run` (scheduler loop), `itposts dry-run --days 7`
   (prints what would post), `itposts post-now`.
   *Verify:* a 7-day dry-run on sample data matches the schedule by hand.

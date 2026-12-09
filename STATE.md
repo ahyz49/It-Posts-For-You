@@ -1,7 +1,7 @@
 # State
 
 - **Date:** 2026-12-09
-- **Current phase:** Phase 1, tasks 1–8 done; next is task 9 (events and log)
+- **Current phase:** Phase 1, tasks 1–9 done; next is task 10 (`itposts run`, `dry-run`)
 - **Last done (task 4):** Facebook connection (built on Graph API v26.0, moved to v27.0 in task 5; v21.0 is removed on 2027-01-21):
   connect flow, health check, `itposts connect / pages / check`. The owner's real-Page test passed on
   Windows: Page connected, `check` OK with no warnings. Fixed during the test (v0.1.1): the classic
@@ -19,7 +19,9 @@
 - **Last done (task 8):** scheduler (`scheduler.py`, `events.py`, DB schema v2). Tested with a fake
   clock only; the real end-to-end test comes with task 10 (`itposts run`). v0.5.0.
 - **Waiting on owner:** nothing.
-- **Next step:** task 9 (events and log stream), then task 10 (`itposts run`, `dry-run`).
+- **Last done (task 9):** event stream (`events.py`, DB schema v3 `events`, `itposts log`). v0.6.0.
+- **Next step:** task 10 (`itposts run` with a Windows pop-up notifier, `itposts dry-run --days 7`),
+  then the owner's end-to-end test with a real slot.
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at
   developers.facebook.com/documentation/<path>.md).

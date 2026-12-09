@@ -8,6 +8,7 @@ Available now:
   itposts fix       fix a photo or video for a post type and save the result next to it
   itposts quote     make a quote card (feed + Story) to look at
   itposts brand     show or set the quote-card branding (monogram, name, watermark)
+  itposts log       show the activity log (what was posted, what needs your attention)
 Coming in task 10: run, dry-run.
 """
 
@@ -18,12 +19,14 @@ import shutil
 import sys
 import tempfile
 import uuid
+from datetime import datetime
 from getpass import getpass
 from pathlib import Path
 
 from itposts import APP_NAME, __version__, paths
 from itposts.cards import Brand, quote_seed, render_quote
 from itposts.db import PostType, open_db
+from itposts.events import ATTENTION, TITLES, Event, EventKind, EventStream
 from itposts.facebook.connect import REQUIRED_SCOPES, ConnectError, check_pages, connect
 from itposts.facebook.graph import GraphClient
 from itposts.facebook.publish import FacebookPublisher
@@ -59,6 +62,9 @@ def build_parser() -> argparse.ArgumentParser:
     qt = sub.add_parser("quote", help="make a quote card (feed and Story) to look at; nothing is posted")
     qt.add_argument("--text", required=True)
     qt.add_argument("--out", type=Path, default=Path("."), help="folder to save in (default: here)")
+    lg = sub.add_parser("log", help="show the activity log, newest first")
+    lg.add_argument("--limit", type=int, default=30, help="how many entries (default 30)")
+    lg.add_argument("--attention", action="store_true", help="only things that need you")
     br = sub.add_parser("brand", help="show or set the quote-card branding")
     br.add_argument("--monogram", help="1-3 letters in the gold ring at the top ('' for none)")
     br.add_argument("--name", help="shown under the monogram ('' for none)")
@@ -146,6 +152,25 @@ def _print_changes(name: str, changes: list[str]) -> None:
             print(f"  - {c}")
 
 
+def _emit(store, kind: EventKind, message: str, page_id: int, job_key: str) -> None:
+    EventStream(store).emit([Event(kind, message, datetime.now().replace(microsecond=0), page_id, job_key)])
+
+
+def cmd_log(store, args) -> int:
+    kinds = sorted(ATTENTION) if args.attention else None
+    rows = store.list_events(max(1, args.limit), kinds=kinds)
+    if not rows:
+        print("Nothing yet." if not args.attention else "Nothing needs your attention.")
+        return 0
+    for r in reversed(rows):   # oldest first, so the newest ends up next to the prompt
+        at = datetime.fromisoformat(r["at"])
+        flag = "!" if r["kind"] in ATTENTION else " "
+        title = TITLES.get(r["kind"], r["kind"])
+        print(f"{at:%a %d %b %H:%M} {flag} {title:<20} {r['message']}")
+    store.mark_events_seen()
+    return 0
+
+
 def _backgrounds() -> list[Path]:
     return sorted(p for p in paths.backgrounds_dir().iterdir() if p.is_file())
 
@@ -166,6 +191,8 @@ def cmd_post_now(store, vault, settings, args) -> int:
                             fix_media=not args.no_fix)
         except (MediaError, ValueError) as e:
             store.record(job_key, page.id, post_type, "failed", error=str(e))
+            _emit(store, EventKind.FAILED, f"Couldn't post the {post_type} to {page.name}: {e}",
+                  page.id, job_key)
             print(f"Not published: {e}", file=sys.stderr)
             return 1
         _print_changes(file.name if file else "the post", ready.changes)
@@ -175,9 +202,12 @@ def cmd_post_now(store, vault, settings, args) -> int:
             result = FacebookPublisher(GraphClient()).publish(page.fb_page_id, token, post)
         except PublishError as e:
             store.record(job_key, page.id, post.post_type, "failed", error=e.message)
+            kind = EventKind.RECONNECT if e.reconnect else EventKind.FAILED
+            _emit(store, kind, f"Couldn't post the {post_type} to {page.name}: {e.message}", page.id, job_key)
             print(f"Not published: {e.message}", file=sys.stderr)
             return 1
     store.record(job_key, page.id, post.post_type, "posted", fb_post_id=result.post_id)
+    _emit(store, EventKind.POSTED, f"Posted the {post_type} to {page.name} (post now).", page.id, job_key)
     print(f"Published. Post id {result.post_id}")
     if result.url:
         print(f"See it at {result.url}")
@@ -258,6 +288,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "pages":
             return cmd_pages(store)
+        if args.command == "log":
+            return cmd_log(store, args)
         vault, settings = Vault(), paths.Settings.load()
         if args.command == "connect":
             return cmd_connect(store, vault, settings)

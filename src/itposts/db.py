@@ -197,6 +197,23 @@ MIGRATIONS: list[str] = [
         PRIMARY KEY (job_key, page_id)
     );
     """,
+    # version 3: the event log (task 9)
+    """
+    -- Everything the user is told about: posted, failed, missed, queue empty, reconnect...
+    CREATE TABLE events (
+        id          INTEGER PRIMARY KEY,
+        at          TEXT NOT NULL,                      -- local wall-clock time
+        kind        TEXT NOT NULL,
+        message     TEXT NOT NULL,
+        page_id     INTEGER REFERENCES pages(id) ON DELETE SET NULL,
+        job_key     TEXT,
+        topic       TEXT,                               -- groups repeats, e.g. "queue:3:photo"
+        notified    INTEGER NOT NULL DEFAULT 0,         -- shown as a Windows notification
+        seen        INTEGER NOT NULL DEFAULT 0          -- the user has looked at it
+    );
+    CREATE INDEX events_at ON events(at);
+    CREATE INDEX events_topic ON events(kind, topic, notified, at);
+    """,
 ]
 
 SCHEMA_VERSION = len(MIGRATIONS)
@@ -591,6 +608,40 @@ class Store:
         with self._tx():
             self.record(job_key, page_id, post_type, "posted", item_id=item_id, fb_post_id=fb_post_id, at=at)
             self.update_job_page(job_key, page_id, status="posted", fb_post_id=fb_post_id, error=None)
+
+    # events ------------------------------------------------------------------
+    def add_event(self, at: datetime, kind: str, message: str, *, page_id: int | None = None,
+                  job_key: str | None = None, topic: str | None = None, notified: bool = False) -> int:
+        return self.conn.execute(
+            "INSERT INTO events (at, kind, message, page_id, job_key, topic, notified)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (at.isoformat(timespec="seconds"), str(kind), message, page_id, job_key, topic, int(notified)),
+        ).lastrowid
+
+    def last_notified(self, kind: str, topic: str) -> datetime | None:
+        row = self.conn.execute(
+            "SELECT MAX(at) FROM events WHERE kind = ? AND topic = ? AND notified = 1", (str(kind), topic)
+        ).fetchone()
+        return datetime.fromisoformat(row[0]) if row and row[0] else None
+
+    def list_events(self, limit: int = 100, *, kinds: Iterable[str] | None = None,
+                    unseen_only: bool = False) -> list[sqlite3.Row]:
+        """Newest first."""
+        sql, args = "SELECT * FROM events WHERE 1 = 1", []
+        if kinds is not None:
+            kinds = [str(k) for k in kinds]
+            sql += f" AND kind IN ({', '.join('?' * len(kinds))})"
+            args += kinds
+        if unseen_only:
+            sql += " AND seen = 0"
+        return self.conn.execute(sql + " ORDER BY at DESC, id DESC LIMIT ?", (*args, limit)).fetchall()
+
+    def mark_events_seen(self) -> None:
+        self.conn.execute("UPDATE events SET seen = 1 WHERE seen = 0")
+
+    def prune_events(self, before: datetime) -> int:
+        return self.conn.execute(
+            "DELETE FROM events WHERE at < ?", (before.isoformat(timespec="seconds"),)).rowcount
 
     # helpers -----------------------------------------------------------------
     def _tx(self):

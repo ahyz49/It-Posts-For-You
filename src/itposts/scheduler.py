@@ -91,8 +91,6 @@ class Scheduler:
                 self._run_job(job, now, events)
             except Exception:  # noqa: BLE001 - one broken job must not stop the scheduler
                 log.exception("unexpected problem with %s; will try again next time", job["job_key"])
-        for e in events:
-            log.log(30 if e.needs_attention else 20, "%s: %s", e.kind, e.message)
         return events
 
     # ------------------------------------------------------------------ planning
@@ -155,17 +153,19 @@ class Scheduler:
                                   status="skipped", note="queue empty")
             events.append(Event(EventKind.QUEUE_EMPTY, f"Skipped '{label}' of {_when(t)}: the queue "
                                 f"'{queue}' has no {slot.post_type} content left. Please add more.", now,
-                                job_key=key))
+                                job_key=key, topic=f"queue:{slot.queue_id}:{slot.post_type}"))
             return
         self.store.create_job(key, "slot", slot.id, t, slot.post_type, item.id, slot.page_ids,
                               skipped_pages=off, use_item=True)
         left = self.store.remaining(slot.queue_id, slot.post_type)
         if left == 0:
             events.append(Event(EventKind.QUEUE_LOW, f"The queue '{queue}' is now out of {slot.post_type} "
-                                "content; the next time will be skipped unless you add more.", now))
+                                "content; the next time will be skipped unless you add more.", now,
+                                topic=f"queue:{slot.queue_id}:{slot.post_type}"))
         elif left <= self.low_queue:
             events.append(Event(EventKind.QUEUE_LOW, f"Only {left} {slot.post_type} item(s) left in the "
-                                f"queue '{queue}'. Please add more soon.", now))
+                                f"queue '{queue}'. Please add more soon.", now,
+                                topic=f"queue:{slot.queue_id}:{slot.post_type}"))
 
     # ------------------------------------------------------------------ publishing
     def _run_job(self, job, now: datetime, events: list[Event]) -> None:
@@ -224,7 +224,7 @@ class Scheduler:
                 if row["next_try_at"] is None or datetime.fromisoformat(row["next_try_at"]) < free_local:
                     events.append(Event(EventKind.LIMIT, f"{page.name} already has {REELS_PER_24H} Reels "
                                         f"from the last 24 hours (Facebook's limit); this one waits until "
-                                        f"{_when(free_local)}.", now, page.id, key))
+                                        f"{_when(free_local)}.", now, page.id, key, topic=f"reels:{page.id}"))
                 self.store.update_job_page(key, page.id, next_try_at=free_local.isoformat(timespec="seconds"))
                 return
 
@@ -250,7 +250,7 @@ class Scheduler:
         if err.reconnect:
             self.store.update_job_page(key, page.id, status="failed", attempts=attempts, error=err.message)
             events.append(Event(EventKind.RECONNECT, f"Couldn't post to {page.name}: {err.message}", now,
-                                page.id, key))
+                                page.id, key, topic=f"page:{page.id}"))
         elif err.retry and attempts < MAX_ATTEMPTS:
             again = now + RETRY_AFTER[attempts - 1]
             self.store.update_job_page(key, page.id, attempts=attempts, error=err.message,

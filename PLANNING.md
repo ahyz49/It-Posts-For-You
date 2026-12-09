@@ -59,7 +59,7 @@
   **Real test passed (2026-12-09):** on Windows, a landscape video was fixed to a 1080x1920 Reel and
   published; an upright Reel was correctly left alone. Found: Windows PowerShell's Get-Content shows
   "×" in the UTF-8 log as "Ã—" → messages now use a plain "x"; docs read the log with -Encoding UTF8.
-- [ ] 7. **Quote cards and text overlays:** port `render.py` (Windows fonts, matching
+- [x] 7. **Quote cards and text overlays:** port `render.py` (Windows fonts, matching
   backgrounds for feed and Story), and add a title + description overlay for photo Stories
   (readable on light and dark photos, auto-fit for long text).
   *Verify:* renders feed and Story images and overlays; tests check sizes and that long text fits.
@@ -71,7 +71,8 @@
   the same text via an ffmpeg overlay. `prepare.py` runs quote card → fixer → Story text, so the
   scheduler gets a ready PostRequest. CLI: `post-now --quote`, `fix --title/--description`,
   `itposts quote`, `itposts brand`. 26 new tests. v0.4.0.
-  **Waiting:** owner's test (`docs/testing/04-quote-cards-and-story-text.md`).
+  **Real test passed (2026-12-09):** branding, quote cards, Story text preview, and posting a feed
+  quote card, a quote Story and a video Story with text all worked on the owner's Page.
 - [ ] 8. **Scheduler:** turns recurring slots and fixed posts into due jobs; catches up once
   after downtime; double-post protection through post history; empty queue → skip + event.
   *Verify:* tests with a fake clock covering a week, a restart, a sleep gap and an empty queue.

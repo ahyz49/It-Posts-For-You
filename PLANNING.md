@@ -1,4 +1,86 @@
-# Phase 1: Posting engine
+# Phase 2: Desktop app
+
+**Goal:** a Windows program where a non-technical person sets up, fills queues, schedules and
+watches posting entirely with windows and drop-downs, while posting runs quietly from the tray.
+
+**How it fits together:** the window (`src/itposts/app/`, PySide6) sits on top of the Phase 1
+engine unchanged. The scheduler runs in a background thread with its own database connection;
+its events arrive in the window as Qt signals and as tray notifications. Anything slow
+(Facebook calls, media fixing, previews) runs in a worker thread, so the window never freezes.
+The same run lock as `itposts run` means the app and the command line can never post at once.
+Screens are tested headless with pytest-qt (`QT_QPA_PLATFORM=offscreen`) on Windows and Linux;
+how they look is checked by you with screenshots.
+
+## Tasks
+- [ ] 1. **App shell:** add PySide6 + pytest-qt; `src/itposts/app/` with `main.py` (entry
+  `py -m itposts.app`, later the .exe), a main window with a sidebar (Home, Library, Schedule,
+  Upcoming, Activity, Pages, Settings) holding placeholder screens, app icon, window size
+  remembered; one instance only (a second start brings the open window to the front);
+  SQLite switched to WAL mode with a busy timeout so two threads can share the database.
+  *Verify:* offscreen tests open every screen; CI green; you start it and send a screenshot.
+- [ ] 2. **Background posting + tray:** the scheduler in a worker thread (ticks every 30 s,
+  holds the run lock), events → Qt signals; tray icon with Open / Pause posting / Quit; closing
+  the window keeps posting in the tray; tray notifications replace the PowerShell pop-up; Home
+  screen shows "Posting is on/paused", the next 5 posts (planner) and unseen alerts.
+  *Verify:* tests with a fake clock and fake Facebook (a due post is published from the thread,
+  pause stops it, quit releases the lock); you leave it in the tray and a test slot posts.
+- [ ] 3. **Pages screen:** list of connected Pages with health (OK / problem + reason, checked
+  in a worker), switch a Page on/off, "Check again", "Reconnect", remove a Page (keeps history).
+  *Verify:* tests with FakeGraph for OK, expired and wrong-app tokens; you see your Page as OK.
+- [ ] 4. **Setup wizard:** opens on first start (and from Pages → Add Pages): welcome →
+  create your Facebook app (the steps you did, with links and short notes; text kept in one file
+  so it is easy to update when Meta changes its site) → App ID + App Secret (hidden field, paste
+  works) → token from Graph API Explorer → tick Pages → health check → done. Uses Phase 1
+  `connect()`; secrets go straight to Credential Manager.
+  *Verify:* wizard tests with FakeGraph (happy path, wrong secret, no Pages); you reconnect your
+  Page through it.
+- [ ] 5. **Content library:** queues on the left (add / rename / delete, items waiting per type);
+  items on the right with thumbnails (photos via Pillow, videos via an ffmpeg frame; cached);
+  add with a button or by dragging files in (copied into the library), add text / quote dialog,
+  edit title + description, reorder (up / down and drag), delete; used items shown greyed under
+  "Already posted". DB additions: rename/delete queue, update/move item.
+  *Verify:* tests for each action and the DB additions; you add your own photos and videos.
+- [ ] 6. **Preview:** pick an item and a post type → shows what will actually be posted (fixed
+  photo, 9:16 version, quote card, Story with title/description; a frame for videos) plus the
+  list of changes, made in a worker.
+  *Verify:* tests that previews come out at the right sizes; you check a few by eye.
+- [ ] 7. **Schedule screen:** weekly slots table; add/edit dialog with weekday checkboxes
+  (+ "every day"), time drop-downs (hour, minutes in 5-minute steps), post type, queue, Pages
+  checklist, name; on/off; delete; warns when the queue has nothing that post type can use.
+  One-off posts: date + time picker, content picker (from a queue or new), Pages. DB addition:
+  update slot.
+  *Verify:* tests for add/edit/delete and validation; you set up your real schedule.
+- [ ] 8. **Upcoming:** the next 14 days from the planner, grouped by day, with "Skip this one",
+  "Post now" and "Edit slot"; below it, recent posts with links to Facebook and failures with
+  the reason. Scheduler additions: skip an occurrence, post an occurrence now.
+  *Verify:* tests that skip and post-now affect only that occurrence and never post twice;
+  you skip one and post one early.
+- [ ] 9. **Activity + Settings:** Activity: the event log (filter "needs me"), unread badge on
+  the sidebar, mark all seen, open the log folder. Settings: branding with a live quote-card
+  preview, open the backgrounds folder, start with Windows (HKCU Run entry), notify on every
+  post on/off, about + version.
+  *Verify:* tests (the registry entry only on the Windows CI runner); you toggle them.
+- [ ] 10. **Polish and walkthrough:** plain-language error dialogs, empty-state hints on every
+  screen ("No queues yet: add one"), a crash handler that logs and shows a friendly message,
+  keyboard shortcuts, sensible tab order; a full walkthrough guide
+  (`docs/testing/06-desktop-app.md`) that you run start to finish.
+  *Verify:* your walkthrough passes; ROADMAP Phase 2 ticked.
+
+## Risks and open questions
+- **Two threads, one database:** the window and the scheduler use separate SQLite connections in
+  WAL mode with a busy timeout; covered by a test that writes from both at once.
+- **Tray notifications before packaging** show "Python" as the sender; Phase 3's installer gives
+  them the app's own name and icon.
+- **Headless tests can't judge looks:** layout and readability are checked by your screenshots
+  at the end of each task.
+- **Meta changes its developer site:** the wizard's step text lives in one file; when it drifts,
+  only that file changes.
+- **PySide6 is large** (about 200 MB installed, roughly 80 MB in the installer). Fine for now;
+  Phase 3 trims unused Qt modules.
+- **The command line stays:** `itposts run` and the other commands keep working; the run lock stops
+  the app and `itposts run` from posting at the same time.
+
+# Phase 1: Posting engine (complete, 2026-12-09)
 
 **Goal:** a tested, command-line posting engine for Facebook Pages that the desktop app
 (Phase 2) will sit on top of.

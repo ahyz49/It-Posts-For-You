@@ -53,7 +53,7 @@ how they look is checked by you with screenshots.
   (cached; video frame with a play sign); DB rename/delete queue, update/move/reorder item,
   counts, used items, item_busy. Owner's test passed (drag-in, thumbnails, title, text). v0.12.1:
   square thumbnail tiles so the text lines up; the status message clears when you change queue.
-- [ ] 6. **Preview:** pick an item and a post type → shows what will actually be posted (fixed
+- [x] 6. **Preview:** pick an item and a post type → shows what will actually be posted (fixed
   photo, 9:16 version, quote card, Story with title/description; a frame for videos) plus the
   list of changes, made in a worker.
   *Verify:* tests that previews come out at the right sizes; you check a few by eye.
@@ -61,7 +61,7 @@ how they look is checked by you with screenshots.
   posting; videos give one frame shaped like the fixed video, via `media.video_still`, no full
   encode), `app/preview_dialog.py` (made in the background; only the latest choice is shown; its
   files are removed on close), "Preview…" button in the Library (starts on the type the queue's
-  weekly slots post). Waiting on your test.
+  weekly slots post). Owner's test passed.
 - [ ] 7. **Schedule screen:** weekly slots table; add/edit dialog with weekday checkboxes
   (+ "every day"), time drop-downs (hour, minutes in 5-minute steps), post type, queue, Pages
   checklist, name; on/off; delete; warns when the queue has nothing that post type can use.

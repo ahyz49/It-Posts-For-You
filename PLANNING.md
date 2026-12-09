@@ -62,7 +62,7 @@ how they look is checked by you with screenshots.
   encode), `app/preview_dialog.py` (made in the background; only the latest choice is shown; its
   files are removed on close), "Preview…" button in the Library (starts on the type the queue's
   weekly slots post). Owner's test passed.
-- [ ] 7. **Schedule screen:** weekly slots table; add/edit dialog with weekday checkboxes
+- [x] 7. **Schedule screen:** weekly slots table; add/edit dialog with weekday checkboxes
   (+ "every day"), time drop-downs (hour, minutes in 5-minute steps), post type, queue, Pages
   checklist, name; on/off; delete; warns when the queue has nothing that post type can use.
   One-off posts: date + time picker, content picker (from a queue or new), Pages. DB addition:
@@ -71,7 +71,7 @@ how they look is checked by you with screenshots.
   *Done (code, v0.14.0):* `app/schedule.py` (weekly times table with On tick boxes, add/edit
   dialog, empty-queue warning before saving; one-off posts from a queue or new text/quote/file,
   edit and cancel until posting starts). DB: update_slot, get_slot, update/cancel/get fixed post;
-  items planned for a one-off post are no longer taken by weekly times. Waiting on your test.
+  items planned for a one-off post are no longer taken by weekly times. Owner's test passed.
 - [ ] 8. **Upcoming:** the next 14 days from the planner, grouped by day, with "Skip this one",
   "Post now" and "Edit slot"; below it, recent posts with links to Facebook and failures with
   the reason. Scheduler additions: skip an occurrence, post an occurrence now.

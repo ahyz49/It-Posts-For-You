@@ -73,9 +73,19 @@
   `itposts quote`, `itposts brand`. 26 new tests. v0.4.0.
   **Real test passed (2026-12-09):** branding, quote cards, Story text preview, and posting a feed
   quote card, a quote Story and a video Story with text all worked on the owner's Page.
-- [ ] 8. **Scheduler:** turns recurring slots and fixed posts into due jobs; catches up once
+- [x] 8. **Scheduler:** turns recurring slots and fixed posts into due jobs; catches up once
   after downtime; double-post protection through post history; empty queue → skip + event.
   *Verify:* tests with a fake clock covering a week, a restart, a sleep gap and an empty queue.
+  *Done (2026-12-09):* `scheduler.py` (`Scheduler.tick()`), `events.py`, DB schema v2 (`jobs`,
+  `job_pages`, `state`; v1 databases upgrade in place). Claiming an occurrence picks its item once,
+  so all Pages get the same item even across a restart. Catch-up: only the latest missed time per
+  slot, and only if ≤12 h late; older ones are reported as missed. One-off posts too. Retries after
+  5/15/60/180 min, then give up; a broken connection asks to reconnect; ≤30 Reels per Page per
+  24 h (extra ones wait). Empty queue → skip + "add more"; ≤3 left → warning. All Pages off → skip
+  and keep the item. 27 new tests (fake clock: a week, restart, crash halfway, sleep gap, too late,
+  clock going back, empty queue, retries, reconnect, Reel limit). v0.5.0.
+  Known limit: a crash in the instant between Facebook accepting a post and the app recording it
+  can repeat that one post; Facebook's API has no way to make a publish call idempotent.
 - [ ] 9. **Events and log:** one event stream (posted, failed, queue empty, token problem)
   written to the log, for Phase 2 to show as notifications.
   *Verify:* tests; the log is readable.

@@ -195,3 +195,16 @@ def test_history_blocks_double_posting(store, page):
         store.record(key, page, PostType.PHOTO, "posted")  # the database itself refuses a second post
     rows = store.recent_history()
     assert [r["status"] for r in rows] == ["posted", "failed"]
+
+
+def test_upgrade_from_version_1_keeps_data(tmp_path):
+    path = tmp_path / "old.db"
+    conn = db.connect(path)
+    db.migrate(conn, db.MIGRATIONS[:1])
+    db.Store(conn).add_page("1", "Old Page")
+    conn.close()
+    s = db.open_db(path)
+    assert s.conn.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION >= 2
+    assert [p.name for p in s.list_pages()] == ["Old Page"]
+    s.set_state("k", "v")
+    assert s.get_state("k") == "v"

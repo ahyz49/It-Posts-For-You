@@ -160,6 +160,43 @@ MIGRATIONS: list[str] = [
     CREATE UNIQUE INDEX history_once ON history(job_key, page_id) WHERE status = 'posted';
     CREATE INDEX history_recent ON history(created_at);
     """,
+    # version 2: the scheduler (task 8)
+    f"""
+    -- Small key/value store, e.g. when the scheduler last looked at the clock.
+    CREATE TABLE state (
+        key         TEXT PRIMARY KEY,
+        value       TEXT NOT NULL
+    );
+
+    -- One row per scheduled occurrence the scheduler has dealt with ("slot:3@2026-12-10T09:00",
+    -- "fixed:7"). Claiming an occurrence picks its item once, so every Page gets the same item,
+    -- even if the app restarts halfway.
+    CREATE TABLE jobs (
+        job_key     TEXT PRIMARY KEY,
+        source      TEXT NOT NULL CHECK (source IN ('slot', 'fixed')),
+        source_id   INTEGER NOT NULL,
+        due_at      TEXT NOT NULL,                      -- local wall-clock time
+        post_type   TEXT NOT NULL CHECK (post_type IN ({_POST_TYPES})),
+        item_id     INTEGER REFERENCES items(id) ON DELETE SET NULL,
+        status      TEXT NOT NULL DEFAULT 'active'
+                    CHECK (status IN ('active', 'done', 'skipped', 'failed')),
+        note        TEXT NOT NULL DEFAULT '',
+        created_at  TEXT NOT NULL
+    );
+    CREATE INDEX jobs_active ON jobs(status, due_at);
+
+    CREATE TABLE job_pages (
+        job_key     TEXT NOT NULL REFERENCES jobs(job_key) ON DELETE CASCADE,
+        page_id     INTEGER NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+        status      TEXT NOT NULL DEFAULT 'waiting'
+                    CHECK (status IN ('waiting', 'posted', 'failed', 'skipped')),
+        attempts    INTEGER NOT NULL DEFAULT 0,
+        next_try_at TEXT,                               -- local wall-clock time; NULL = now
+        fb_post_id  TEXT,
+        error       TEXT,
+        PRIMARY KEY (job_key, page_id)
+    );
+    """,
 ]
 
 SCHEMA_VERSION = len(MIGRATIONS)
@@ -253,6 +290,7 @@ class Slot:
     queue_id: int
     enabled: bool
     page_ids: list[int]
+    created_at: str = ""   # UTC
 
 
 @dataclass(frozen=True)
@@ -399,7 +437,8 @@ class Store:
             pages = [p[0] for p in self.conn.execute(
                 "SELECT page_id FROM slot_pages WHERE slot_id = ? ORDER BY page_id", (r["id"],))]
             out.append(Slot(r["id"], r["name"], mask_to_weekdays(r["weekdays"]), r["time"],
-                            PostType(r["post_type"]), r["queue_id"], bool(r["enabled"]), pages))
+                            PostType(r["post_type"]), r["queue_id"], bool(r["enabled"]), pages,
+                            r["created_at"]))
         return out
 
     def set_slot_enabled(self, slot_id: int, enabled: bool) -> None:
@@ -461,13 +500,25 @@ class Store:
         item_id: int | None = None,
         fb_post_id: str | None = None,
         error: str | None = None,
+        at: datetime | None = None,
     ) -> int:
+        """Log one attempt. ``at`` (default: now) is stored in UTC."""
+        when = (at.astimezone(UTC) if at else datetime.now(UTC)).isoformat(timespec="seconds")
         return self.conn.execute(
             "INSERT INTO history"
             " (job_key, page_id, item_id, post_type, status, fb_post_id, error, created_at)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (job_key, page_id, item_id, PostType(post_type), status, fb_post_id, error, _now()),
+            (job_key, page_id, item_id, PostType(post_type), status, fb_post_id, error, when),
         ).lastrowid
+
+    def posted_since(self, page_id: int, post_type: PostType | str, since: datetime) -> list[datetime]:
+        """When this Page got posts of this type since ``since`` (UTC times, oldest first)."""
+        rows = self.conn.execute(
+            "SELECT created_at FROM history WHERE page_id = ? AND post_type = ? AND status = 'posted'"
+            " AND created_at >= ? ORDER BY created_at",
+            (page_id, PostType(post_type), since.astimezone(UTC).isoformat(timespec="seconds")),
+        )
+        return [datetime.fromisoformat(r[0]) for r in rows]
 
     def already_posted(self, job_key: str, page_id: int) -> bool:
         return self.conn.execute(
@@ -477,6 +528,69 @@ class Store:
 
     def recent_history(self, limit: int = 100) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM history ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+
+    # state ------------------------------------------------------------------
+    def get_state(self, key: str) -> str | None:
+        row = self.conn.execute("SELECT value FROM state WHERE key = ?", (key,)).fetchone()
+        return row[0] if row else None
+
+    def set_state(self, key: str, value: str) -> None:
+        self.conn.execute(
+            "INSERT INTO state (key, value) VALUES (?, ?)"
+            " ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+            (key, value),
+        )
+
+    # scheduler jobs ------------------------------------------------------------
+    def job_exists(self, job_key: str) -> bool:
+        return self.conn.execute("SELECT 1 FROM jobs WHERE job_key = ?", (job_key,)).fetchone() is not None
+
+    def create_job(self, job_key: str, source: str, source_id: int, due_at: datetime,
+                   post_type: PostType | str, item_id: int | None, page_ids: Iterable[int],
+                   status: str = "active", note: str = "", skipped_pages: Iterable[int] = (),
+                   use_item: bool = False) -> None:
+        """Claim an occurrence in one transaction (and mark its queue item used, if use_item)."""
+        with self._tx():
+            self.conn.execute(
+                "INSERT INTO jobs (job_key, source, source_id, due_at, post_type, item_id, status, note,"
+                " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (job_key, source, source_id, due_at.isoformat(timespec="minutes"), PostType(post_type),
+                 item_id, status, note, _now()),
+            )
+            skipped = set(skipped_pages)
+            self.conn.executemany(
+                "INSERT INTO job_pages (job_key, page_id, status, error) VALUES (?, ?, ?, ?)",
+                [(job_key, p, "skipped" if p in skipped else "waiting", "Page is switched off" if p in skipped
+                  else None) for p in page_ids],
+            )
+            if use_item and item_id is not None:
+                self.conn.execute("UPDATE items SET used_at = ? WHERE id = ?", (_now(), item_id))
+
+    def active_jobs(self) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            "SELECT * FROM jobs WHERE status = 'active' ORDER BY due_at, job_key").fetchall()
+
+    def get_job(self, job_key: str) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM jobs WHERE job_key = ?", (job_key,)).fetchone()
+
+    def job_pages(self, job_key: str) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            "SELECT * FROM job_pages WHERE job_key = ? ORDER BY page_id", (job_key,)).fetchall()
+
+    def update_job_page(self, job_key: str, page_id: int, **fields) -> None:
+        cols = ", ".join(f"{k} = ?" for k in fields)
+        self.conn.execute(f"UPDATE job_pages SET {cols} WHERE job_key = ? AND page_id = ?",
+                          (*fields.values(), job_key, page_id))
+
+    def finish_job(self, job_key: str, status: str, note: str = "") -> None:
+        self.conn.execute("UPDATE jobs SET status = ?, note = ? WHERE job_key = ?", (status, note, job_key))
+
+    def post_done(self, job_key: str, page_id: int, post_type: PostType | str, item_id: int | None,
+                  fb_post_id: str, at: datetime) -> None:
+        """A successful publish: history and the job's Page row change together."""
+        with self._tx():
+            self.record(job_key, page_id, post_type, "posted", item_id=item_id, fb_post_id=fb_post_id, at=at)
+            self.update_job_page(job_key, page_id, status="posted", fb_post_id=fb_post_id, error=None)
 
     # helpers -----------------------------------------------------------------
     def _tx(self):

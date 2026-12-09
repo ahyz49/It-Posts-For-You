@@ -12,13 +12,13 @@ Screens are tested headless with pytest-qt (`QT_QPA_PLATFORM=offscreen`) on Wind
 how they look is checked by you with screenshots.
 
 ## Tasks
-- [ ] 1. **App shell:** add PySide6 + pytest-qt; `src/itposts/app/` with `main.py` (entry
+- [x] 1. **App shell:** add PySide6 + pytest-qt; `src/itposts/app/` with `main.py` (entry
   `py -m itposts.app`, later the .exe), a main window with a sidebar (Home, Library, Schedule,
   Upcoming, Activity, Pages, Settings) holding placeholder screens, app icon, window size
   remembered; one instance only (a second start brings the open window to the front);
   SQLite switched to WAL mode with a busy timeout so two threads can share the database.
   *Verify:* offscreen tests open every screen; CI green; you start it and send a screenshot.
-  *Done (code, v0.8.0):* `itposts.app` package (window, screens, single.py, icon); waiting on your test.
+  *Done (code, v0.8.0):* `itposts.app` package (window, screens, single.py, icon); owner's test on Windows passed (window shown).
 - [ ] 2. **Background posting + tray:** the scheduler in a worker thread (ticks every 30 s,
   holds the run lock), events → Qt signals; tray icon with Open / Pause posting / Quit; closing
   the window keeps posting in the tray; tray notifications replace the PowerShell pop-up; Home

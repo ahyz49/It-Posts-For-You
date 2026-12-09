@@ -11,6 +11,9 @@ dynamic = ["version"]
 # Runtime dependencies (more are added by the tasks that need them).
 dependencies = [
     "keyring>=25",
+    "pillow>=11",
+    "pillow-heif>=0.18",
+    "imageio-ffmpeg>=0.5",
 ]
 
 [project.optional-dependencies]

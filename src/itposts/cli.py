@@ -4,14 +4,17 @@ Available now:
   itposts connect   connect Facebook Pages (asks for App ID, App Secret and a token)
   itposts pages     list connected Pages
   itposts check     check every Page connection
-  itposts post-now  publish one post right away (for testing)
+  itposts post-now  publish one post right away (for testing); fixes the file first
+  itposts fix       fix a photo or video for a post type and save the result next to it
 Coming in task 10: run, dry-run.
 """
 
 from __future__ import annotations
 
 import argparse
+import shutil
 import sys
+import tempfile
 import uuid
 from getpass import getpass
 from pathlib import Path
@@ -22,6 +25,7 @@ from itposts.facebook.connect import REQUIRED_SCOPES, ConnectError, check_pages,
 from itposts.facebook.graph import GraphClient
 from itposts.facebook.publish import FacebookPublisher
 from itposts.log import setup_logging
+from itposts.media import MediaError, fix
 from itposts.platform import PostRequest, PublishError
 from itposts.secret_input import ask_secret, clean, is_app_secret, is_user_token
 from itposts.vault import Vault, VaultUnavailableError
@@ -41,6 +45,10 @@ def build_parser() -> argparse.ArgumentParser:
     pn.add_argument("--text", default="", help="the post text (text posts)")
     pn.add_argument("--title", default="")
     pn.add_argument("--description", default="")
+    pn.add_argument("--no-fix", action="store_true", help="send the file exactly as it is")
+    fx = sub.add_parser("fix", help="fix a photo or video for a post type (saved next to the original)")
+    fx.add_argument("--type", required=True, choices=[t.value for t in PostType if t != PostType.TEXT])
+    fx.add_argument("--file", required=True, type=Path)
     return parser
 
 
@@ -117,25 +125,64 @@ def _find_page(store, wanted: str):
     raise ConnectError(f"No connected Page called '{wanted}'. Connected Pages: {names}.")
 
 
+def _print_changes(name: str, changes: list[str]) -> None:
+    if changes:
+        print(f"Fixed {name} for Facebook:")
+        for c in changes:
+            print(f"  - {c}")
+
+
 def cmd_post_now(store, vault, args) -> int:
     page = _find_page(store, args.page)
     token = vault.get_page_token(page.fb_page_id)
     if not token:
         raise ConnectError(f"No saved connection for {page.name}. Run  itposts connect  again.")
-    post = PostRequest(PostType(args.type), file=args.file.expanduser().resolve() if args.file else None,
-                       text=args.text, title=args.title, description=args.description)
+    post_type = PostType(args.type)
     job_key = f"manual:{uuid.uuid4().hex}"
-    print(f"Publishing a {post.post_type} to {page.name}... (videos can take a few minutes)")
-    try:
-        result = FacebookPublisher(GraphClient()).publish(page.fb_page_id, token, post)
-    except PublishError as e:
-        store.record(job_key, page.id, post.post_type, "failed", error=e.message)
-        print(f"Not published: {e.message}", file=sys.stderr)
-        return 1
+    with tempfile.TemporaryDirectory(prefix="itposts-") as tmp:
+        file = args.file.expanduser().resolve() if args.file else None
+        if file and post_type != PostType.TEXT and not args.no_fix:
+            try:
+                fixed = fix(file, post_type, Path(tmp))
+            except MediaError as e:
+                store.record(job_key, page.id, post_type, "failed", error=str(e))
+                print(f"Not published: {e}", file=sys.stderr)
+                return 1
+            _print_changes(file.name, fixed.changes)
+            file = fixed.path
+        post = PostRequest(post_type, file=file, text=args.text, title=args.title,
+                           description=args.description)
+        print(f"Publishing a {post.post_type} to {page.name}... (videos can take a few minutes)")
+        try:
+            result = FacebookPublisher(GraphClient()).publish(page.fb_page_id, token, post)
+        except PublishError as e:
+            store.record(job_key, page.id, post.post_type, "failed", error=e.message)
+            print(f"Not published: {e.message}", file=sys.stderr)
+            return 1
     store.record(job_key, page.id, post.post_type, "posted", fb_post_id=result.post_id)
     print(f"Published. Post id {result.post_id}")
     if result.url:
         print(f"See it at {result.url}")
+    return 0
+
+
+def cmd_fix(args) -> int:
+    src = args.file.expanduser().resolve()
+    post_type = PostType(args.type)
+    print(f"Checking {src.name} for a {post_type}... (videos can take a minute)")
+    try:
+        with tempfile.TemporaryDirectory(prefix="itposts-") as tmp:
+            fixed = fix(src, post_type, Path(tmp))
+            if not fixed.changed:
+                print("Nothing to fix: Facebook will accept it as it is.")
+                return 0
+            dest = src.with_name(f"{src.stem}-{post_type}-fixed{fixed.path.suffix}")
+            shutil.move(fixed.path, dest)
+    except MediaError as e:
+        print(f"Couldn't fix it: {e}", file=sys.stderr)
+        return 1
+    _print_changes(src.name, fixed.changes)
+    print(f"Saved as {dest}")
     return 0
 
 
@@ -149,6 +196,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 0
     setup_logging(paths.log_dir())
+    if args.command == "fix":
+        return cmd_fix(args)
     store = open_db(paths.db_path())
     try:
         if args.command == "pages":

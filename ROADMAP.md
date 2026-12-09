@@ -28,6 +28,8 @@ Done when:
 - [ ] Update checker announces new versions
 - [ ] License/feature-switch module in place (everything unlocked in the free version)
 - [ ] One-page friend setup guide
+- [ ] Third-party notices shipped with the installer (ffmpeg from imageio-ffmpeg is GPL: include its
+  license and where to get its source; Pillow, pillow-heif/libheif, Qt, keyring)
 
 ## Phase 4: Friend beta
 Goal: proven on other people's PCs and Pages.

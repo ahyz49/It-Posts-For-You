@@ -47,6 +47,16 @@
   the right shape per type (9:16 Reels/Stories), trims videos that are too long and
   logs every change.
   *Verify:* test files of every bad shape and format come out valid.
+  *Note:* `media.py`; ffmpeg comes from `imageio-ffmpeg` (a pip wheel with the binary for Windows, so
+  PyInstaller can bundle it; no ffprobe, so videos are read from `ffmpeg -i`); HEIC via `pillow-heif`.
+  Photos: HEIC/WEBP/BMP/TIFF → JPEG, camera rotation applied, >10 MB shrunk, Stories 1080×1920.
+  Videos: H.264 yuv420p + AAC; Reels/Stories 1080×1920, 3–90 s / 3–60 s (cut or hold the last frame),
+  24–60 fps, AAC 48 kHz stereo (silent track added if none); feed videos keep their shape.
+  Shapes: ratio 0.50–0.65 is cropped to 9:16, anything else goes on a blurred copy of itself.
+  Already-valid files are used as they are (no re-encode). The fixed file is re-read and checked.
+  `post-now` fixes first (`--no-fix` to skip); new `itposts fix --type X --file Y` saves
+  `Y-X-fixed.*` next to the original. 40 new tests, including real ffmpeg encodes. v0.3.0.
+  **Waiting:** owner's test (`docs/testing/03-fix-media.md`).
 - [ ] 7. **Quote cards and text overlays:** port `render.py` (Windows fonts, matching
   backgrounds for feed and Story), and add a title + description overlay for photo Stories
   (readable on light and dark photos, auto-fit for long text).

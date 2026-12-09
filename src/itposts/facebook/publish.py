@@ -32,6 +32,7 @@ from pathlib import Path
 from itposts.db import PostType
 from itposts.facebook.graph import VIDEO_HOST, GraphClient, GraphError
 from itposts.log import get_logger
+from itposts.media import is_video
 from itposts.platform import PostRequest, PublishError, PublishResult
 
 log = get_logger()
@@ -207,14 +208,6 @@ def _phase_error(phase: dict) -> str:
     if isinstance(err, dict):
         return err.get("message", "")
     return str(err) if err else ""
-
-
-VIDEO_SUFFIXES = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".webm"}
-PHOTO_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff", ".webp"}
-
-
-def is_video(path: Path) -> bool:
-    return path.suffix.lower() in VIDEO_SUFFIXES
 
 
 def _check_file(post: PostRequest) -> None:

@@ -184,7 +184,7 @@ def check_pages(
         results.append(h)
         token = vault.get_page_token(page.fb_page_id)
         if not token:
-            h.problems.append("No saved connection for this Page. Reconnect it in Accounts.")
+            h.problems.append("No saved connection for this Page. Reconnect it on the Pages screen.")
             continue
         if app_secret and app_id:
             try:

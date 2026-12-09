@@ -30,6 +30,9 @@ how they look is checked by you with screenshots.
 - [ ] 3. **Pages screen:** list of connected Pages with health (OK / problem + reason, checked
   in a worker), switch a Page on/off, "Check again", "Reconnect", remove a Page (keeps history).
   *Verify:* tests with FakeGraph for OK, expired and wrong-app tokens; you see your Page as OK.
+  *Done (code, v0.10.0):* `app/pages.py`, `app/health.py` (results kept in the DB), `app/background.py`
+  (thread-pool helper), `app/context.py`; DB `remove_page` / `page_only_uses`. Reconnect / Add Pages
+  explain `itposts connect` until the wizard (task 4). Waiting on your test.
 - [ ] 4. **Setup wizard:** opens on first start (and from Pages → Add Pages): welcome →
   create your Facebook app (the steps you did, with links and short notes; text kept in one file
   so it is easy to update when Meta changes its site) → App ID + App Secret (hidden field, paste

@@ -72,7 +72,7 @@ class GraphError(Exception):
         if self.type == "network":
             return "Couldn't reach Facebook. Check the internet connection; it will try again."
         if self.is_auth_error:
-            return "Facebook no longer accepts this connection. Reconnect the Page in Accounts."
+            return "Facebook no longer accepts this connection. Reconnect the Page on the Pages screen."
         if self.is_permission_error:
             return "The connection is missing a permission. Reconnect the Page and tick every permission."
         if self.is_rate_limited:

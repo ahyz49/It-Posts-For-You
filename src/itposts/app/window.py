@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from itposts import APP_NAME, __version__, paths
+from itposts.app.context import AppContext
 from itposts.app.screens import SCREENS, STATUS_TITLES, Screen
 
 ASSETS = Path(__file__).parent / "assets"
@@ -39,6 +40,18 @@ QFrame#statusCard[state="paused"] { border-left: 6px solid #e0a100; }
 QFrame#statusCard[state="blocked"], QFrame#statusCard[state="error"] { border-left: 6px solid #d64545; }
 QFrame#statusCard[state="starting"] { border-left: 6px solid #8a94a3; }
 QLabel#statusTitle { font-size: 17px; font-weight: 600; }
+QFrame#pageCard { background: white; border: 1px solid #dde3ea; border-radius: 8px; }
+QFrame#pageCard[health="ok"] { border-left: 6px solid #2e9e5b; }
+QFrame#pageCard[health="warning"] { border-left: 6px solid #e0a100; }
+QFrame#pageCard[health="problem"] { border-left: 6px solid #d64545; }
+QFrame#pageCard[health="unknown"] { border-left: 6px solid #8a94a3; }
+QLabel#pageName { font-size: 17px; font-weight: 600; }
+QLabel#pageStatus { font-size: 14px; font-weight: 600; }
+QLabel#pageStatus[health="ok"] { color: #2e7d4f; }
+QLabel#pageStatus[health="warning"] { color: #9a6b00; }
+QLabel#pageStatus[health="problem"] { color: #c03535; }
+QLabel#pageStatus[health="unknown"] { color: #6b7480; }
+QLabel#pageNotes { color: #3d4652; font-size: 13px; }
 QListWidget[role="list"] { background: white; border: 1px solid #dde3ea; border-radius: 8px;
                            font-size: 13px; }
 QListWidget[role="list"]::item { padding: 6px 10px; }
@@ -53,9 +66,10 @@ class MainWindow(QMainWindow):
     hidden_to_tray = Signal()   # the close button was used while a tray icon keeps the app running
     closing = Signal()          # the window really closes (no tray): the app should quit
 
-    def __init__(self, store, settings_file: Path | None = None):
+    def __init__(self, store, settings_file: Path | None = None, ctx: AppContext | None = None):
         super().__init__()
         self.close_to_tray = False
+        self.ctx = ctx or AppContext()
         self.engine = None
         self.store = store
         self.setWindowTitle(APP_NAME)
@@ -70,7 +84,7 @@ class MainWindow(QMainWindow):
         self.screens: dict[str, Screen] = {}
         for name, cls in SCREENS:
             QListWidgetItem(name, self.sidebar)
-            screen = cls(store)
+            screen = cls(store, self.ctx)
             self.screens[name] = screen
             self.stack.addWidget(screen)
         self.sidebar.currentRowChanged.connect(self._show_row)

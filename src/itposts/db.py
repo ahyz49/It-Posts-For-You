@@ -371,6 +371,28 @@ class Store:
     def set_page_enabled(self, page_id: int, enabled: bool) -> None:
         self.conn.execute("UPDATE pages SET enabled = ? WHERE id = ?", (int(enabled), page_id))
 
+    def page_only_uses(self, page_id: int) -> tuple[list[int], list[int]]:
+        """Weekly slots and pending one-off posts that post to this Page and no other."""
+        slots = [r[0] for r in self.conn.execute(
+            "SELECT slot_id FROM slot_pages GROUP BY slot_id HAVING COUNT(*) = 1 AND MAX(page_id) = ?",
+            (page_id,))]
+        fixed = [r[0] for r in self.conn.execute(
+            "SELECT f.id FROM fixed_posts f JOIN fixed_post_pages fp ON fp.fixed_post_id = f.id"
+            " WHERE f.status = 'pending' GROUP BY f.id HAVING COUNT(*) = 1 AND MAX(fp.page_id) = ?",
+            (page_id,))]
+        return slots, fixed
+
+    def remove_page(self, page_id: int) -> None:
+        """Forget a Page. Its posting history stays (without the link to the Page); slots and
+        one-off posts that posted only to it are switched off / cancelled; others lose it."""
+        slots, fixed = self.page_only_uses(page_id)
+        with self._tx():
+            self.conn.executemany("UPDATE slots SET enabled = 0 WHERE id = ?", [(s,) for s in slots])
+            self.conn.executemany("UPDATE fixed_posts SET status = 'cancelled' WHERE id = ?",
+                                  [(f,) for f in fixed])
+            self.conn.execute("DELETE FROM pages WHERE id = ?", (page_id,))
+            self.conn.execute("DELETE FROM state WHERE key = ?", (f"health:{page_id}",))
+
     # queues and items -------------------------------------------------------
     def add_queue(self, name: str) -> int:
         return self.conn.execute(

@@ -1,4 +1,5 @@
-"""The screens behind the sidebar. Until their tasks are built they say what's coming."""
+"""The screens behind the sidebar. Until their tasks are built they say what's coming.
+Bigger screens live in their own modules (pages.py)."""
 
 from __future__ import annotations
 
@@ -8,55 +9,17 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
-    QLabel,
-    QListWidget,
     QListWidgetItem,
     QPushButton,
     QVBoxLayout,
     QWidget,
 )
 
+from itposts.app.base import Placeholder, Screen, fit_rows, label, plain_list
+from itposts.app.context import AppContext
+from itposts.app.pages import PagesScreen
 from itposts.events import ATTENTION, TITLES, EventKind
 from itposts.planner import plan_ahead
-
-
-class Screen(QWidget):
-    """A screen with a heading and a short line under it. Real screens add their content."""
-
-    title = ""
-    subtitle = ""
-
-    def __init__(self, store, parent: QWidget | None = None):
-        super().__init__(parent)
-        self.store = store
-        self.layout_ = QVBoxLayout(self)
-        self.layout_.setContentsMargins(28, 22, 28, 22)
-        self.layout_.setSpacing(10)
-        heading = QLabel(self.title)
-        heading.setObjectName("heading")
-        self.layout_.addWidget(heading)
-        if self.subtitle:
-            sub = QLabel(self.subtitle)
-            sub.setObjectName("subtitle")
-            sub.setWordWrap(True)
-            self.layout_.addWidget(sub)
-
-    def refresh(self) -> None:
-        """Called when the screen is shown; reload what it displays."""
-
-
-class Placeholder(Screen):
-    coming = ""
-
-    def __init__(self, store, parent: QWidget | None = None):
-        super().__init__(store, parent)
-        note = QLabel(self.coming)
-        note.setObjectName("placeholder")
-        note.setWordWrap(True)
-        note.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-        self.layout_.addWidget(note)
-        self.layout_.addStretch(1)
-
 
 STATUS_TITLES = {
     "starting": "Starting…",
@@ -67,30 +30,6 @@ STATUS_TITLES = {
 }
 
 
-def _label(text: str, name: str) -> QLabel:
-    lab = QLabel(text)
-    lab.setObjectName(name)
-    lab.setWordWrap(True)
-    return lab
-
-
-def _plain_list(rows: int) -> QListWidget:
-    lst = QListWidget()
-    lst.setProperty("role", "list")
-    lst.setSelectionMode(QListWidget.SelectionMode.NoSelection)
-    lst.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-    lst.setWordWrap(True)
-    lst.setProperty("max_rows", rows)
-    return lst
-
-
-def _fit(lst: QListWidget) -> None:
-    """As tall as its rows (up to max_rows of them), so a short list leaves no empty box."""
-    rows = min(lst.count(), lst.property("max_rows"))
-    height = sum(lst.sizeHintForRow(i) for i in range(rows)) + 2 * lst.frameWidth() + 8
-    lst.setFixedHeight(max(height, 30))
-
-
 class HomeScreen(Screen):
     title = "Home"
     subtitle = "Posting status and what's coming up."
@@ -99,8 +38,8 @@ class HomeScreen(Screen):
 
     pause_requested = Signal(bool)     # True = pause, False = resume
 
-    def __init__(self, store, parent: QWidget | None = None):
-        super().__init__(store, parent)
+    def __init__(self, store, ctx: AppContext | None = None, parent: QWidget | None = None):
+        super().__init__(store, ctx, parent)
         self.clock = datetime.now
         self.state = "starting"
 
@@ -109,8 +48,8 @@ class HomeScreen(Screen):
         row = QHBoxLayout(self.card)
         row.setContentsMargins(16, 12, 16, 12)
         texts = QVBoxLayout()
-        self.status_title = _label(STATUS_TITLES["starting"], "statusTitle")
-        self.status_text = _label("", "subtitle")
+        self.status_title = label(STATUS_TITLES["starting"], "statusTitle")
+        self.status_text = label("", "subtitle")
         texts.addWidget(self.status_title)
         texts.addWidget(self.status_text)
         row.addLayout(texts, 1)
@@ -120,21 +59,21 @@ class HomeScreen(Screen):
         row.addWidget(self.pause_button, 0, Qt.AlignmentFlag.AlignVCenter)
         self.layout_.addWidget(self.card)
 
-        self.layout_.addWidget(_label("Coming up", "section"))
-        self.coming = _plain_list(self.COMING)
-        self.coming_empty = _label("Nothing planned yet. Weekly posting times come with the Schedule "
+        self.layout_.addWidget(label("Coming up", "section"))
+        self.coming = plain_list(self.COMING)
+        self.coming_empty = label("Nothing planned yet. Weekly posting times come with the Schedule "
                                    "screen (for now: itposts slot add).", "hint")
         self.layout_.addWidget(self.coming)
         self.layout_.addWidget(self.coming_empty)
 
         head = QHBoxLayout()
-        head.addWidget(_label("Needs you", "section"), 1)
+        head.addWidget(label("Needs you", "section"), 1)
         self.seen_button = QPushButton("Mark as seen")
         self.seen_button.clicked.connect(self.mark_seen)
         head.addWidget(self.seen_button, 0, Qt.AlignmentFlag.AlignBottom)
         self.layout_.addLayout(head)
-        self.alerts = _plain_list(5)
-        self.alerts_empty = _label("Nothing needs you right now.", "hint")
+        self.alerts = plain_list(5)
+        self.alerts_empty = label("Nothing needs you right now.", "hint")
         self.layout_.addWidget(self.alerts)
         self.layout_.addWidget(self.alerts_empty)
         self.layout_.addStretch(1)
@@ -166,7 +105,7 @@ class HomeScreen(Screen):
             if p.notes:
                 item.setForeground(Qt.GlobalColor.darkRed)
             self.coming.addItem(item)
-        _fit(self.coming)
+        fit_rows(self.coming)
         self.coming.setVisible(self.coming.count() > 0)
         self.coming_empty.setVisible(self.coming.count() == 0)
 
@@ -175,7 +114,7 @@ class HomeScreen(Screen):
             at = datetime.fromisoformat(row["at"])
             title = TITLES.get(EventKind(row["kind"]), row["kind"])
             self.alerts.addItem(QListWidgetItem(f"{at:%a %d %b %H:%M}    {title}: {row['message']}"))
-        _fit(self.alerts)
+        fit_rows(self.alerts)
         has = self.alerts.count() > 0
         self.alerts.setVisible(has)
         self.alerts_empty.setVisible(not has)
@@ -208,12 +147,6 @@ class ActivityScreen(Placeholder):
     title = "Activity"
     subtitle = "Everything that happened: posts, problems and reminders."
     coming = "Coming in task 9."
-
-
-class PagesScreen(Placeholder):
-    title = "Pages"
-    subtitle = "Your connected Facebook Pages and their health."
-    coming = "Coming in tasks 3 and 4: health checks, reconnecting, and a setup wizard."
 
 
 class SettingsScreen(Placeholder):

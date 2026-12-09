@@ -30,7 +30,10 @@
 - **Last done (Phase 2 task 2, code):** background posting in a worker thread + tray icon (Open /
   Pause / Quit), close-to-tray, Home screen (status, next 5 posts, what needs you). v0.9.0.
   Owner's test passed (posted from the tray, pause/resume, quit).
-- **Next step:** Phase 2 task 3 (Pages screen).
+- **Last done (Phase 2 task 3, code):** Pages screen (health checked in the background when opened
+  if over 1 h old, and with Check again; on/off; remove keeps history; reconnect explains
+  `itposts connect`). v0.10.0. Waiting on the owner's test.
+- **Next step:** owner tests task 3, then Phase 2 task 4 (setup wizard).
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at
   developers.facebook.com/documentation/<path>.md).

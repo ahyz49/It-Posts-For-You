@@ -1,0 +1,71 @@
+"""Building blocks shared by the screens."""
+
+from __future__ import annotations
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QLabel, QListWidget, QVBoxLayout, QWidget
+
+from itposts.app.context import AppContext
+
+
+class Screen(QWidget):
+    """A screen with a heading and a short line under it. Real screens add their content."""
+
+    title = ""
+    subtitle = ""
+
+    def __init__(self, store, ctx: AppContext | None = None, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.store = store
+        self.ctx = ctx or AppContext()
+        self.layout_ = QVBoxLayout(self)
+        self.layout_.setContentsMargins(28, 22, 28, 22)
+        self.layout_.setSpacing(10)
+        heading = QLabel(self.title)
+        heading.setObjectName("heading")
+        self.layout_.addWidget(heading)
+        if self.subtitle:
+            sub = QLabel(self.subtitle)
+            sub.setObjectName("subtitle")
+            sub.setWordWrap(True)
+            self.layout_.addWidget(sub)
+
+    def refresh(self) -> None:
+        """Called when the screen is shown; reload what it displays."""
+
+
+class Placeholder(Screen):
+    coming = ""
+
+    def __init__(self, store, ctx: AppContext | None = None, parent: QWidget | None = None):
+        super().__init__(store, ctx, parent)
+        note = QLabel(self.coming)
+        note.setObjectName("placeholder")
+        note.setWordWrap(True)
+        note.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        self.layout_.addWidget(note)
+        self.layout_.addStretch(1)
+
+
+def label(text: str, name: str) -> QLabel:
+    lab = QLabel(text)
+    lab.setObjectName(name)
+    lab.setWordWrap(True)
+    return lab
+
+
+def plain_list(rows: int) -> QListWidget:
+    lst = QListWidget()
+    lst.setProperty("role", "list")
+    lst.setSelectionMode(QListWidget.SelectionMode.NoSelection)
+    lst.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+    lst.setWordWrap(True)
+    lst.setProperty("max_rows", rows)
+    return lst
+
+
+def fit_rows(lst: QListWidget) -> None:
+    """As tall as its rows (up to max_rows of them), so a short list leaves no empty box."""
+    rows = min(lst.count(), lst.property("max_rows"))
+    height = sum(lst.sizeHintForRow(i) for i in range(rows)) + 2 * lst.frameWidth() + 8
+    lst.setFixedHeight(max(height, 30))

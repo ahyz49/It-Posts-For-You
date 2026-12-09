@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from itposts.app.base import Placeholder, Screen, fit_rows, label, plain_list
 from itposts.app.context import AppContext
+from itposts.app.library_screen import LibraryScreen
 from itposts.app.pages import PagesScreen
 from itposts.events import ATTENTION, TITLES, EventKind
 from itposts.planner import plan_ahead
@@ -123,12 +124,6 @@ class HomeScreen(Screen):
     def mark_seen(self) -> None:
         self.store.mark_events_seen()
         self.refresh()
-
-
-class LibraryScreen(Placeholder):
-    title = "Library"
-    subtitle = "Your photos, videos, texts and quotes, organised in queues."
-    coming = "Coming in task 5: queues, thumbnails, drag-and-drop, titles and descriptions."
 
 
 class ScheduleScreen(Placeholder):

@@ -54,6 +54,12 @@ QLabel#pageStatus[health="problem"] { color: #c03535; }
 QLabel#pageStatus[health="unknown"] { color: #6b7480; }
 QLabel#pageNotes { color: #3d4652; font-size: 13px; }
 QLabel#wizardNote { color: #3d4652; font-size: 13px; padding-top: 4px; }
+QListWidget#queueList, QListWidget#itemList, QListWidget#usedList { background: white;
+    border: 1px solid #dde3ea; border-radius: 8px; font-size: 13px; }
+QListWidget#queueList::item { padding: 8px 10px; border-bottom: 1px solid #eef1f4; }
+QListWidget#itemList::item, QListWidget#usedList::item { padding: 4px 6px; }
+QListWidget#queueList::item:selected, QListWidget#itemList::item:selected,
+QListWidget#usedList::item:selected { background: #dbe9fd; color: black; }
 QListWidget[role="list"] { background: white; border: 1px solid #dde3ea; border-radius: 8px;
                            font-size: 13px; }
 QListWidget[role="list"]::item { padding: 6px 10px; }

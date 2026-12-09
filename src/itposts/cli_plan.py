@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import shutil
 import sys
 import time as clock
 from datetime import datetime, timedelta
@@ -16,13 +14,12 @@ from itposts.events import Event, EventStream
 from itposts.facebook.connect import ConnectError
 from itposts.facebook.graph import GraphClient
 from itposts.facebook.publish import FacebookPublisher
-from itposts.media import VIDEO_SUFFIXES, is_video
+from itposts.library import PHOTO_SUFFIXES, LibraryError, copy_in, kind_of
+from itposts.media import VIDEO_SUFFIXES
 from itposts.notify import windows_notifier
 from itposts.planner import plan_ahead
 from itposts.runlock import AlreadyRunning, RunLock
 from itposts.scheduler import Scheduler
-
-PHOTO_SUFFIXES = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif"}
 
 
 class UsageError(Exception):
@@ -45,28 +42,14 @@ def backgrounds() -> list[Path]:
 
 
 def library_copy(src: Path) -> Path:
-    """Copy a file into the app's own library, so moving or deleting the original can't break a
-    scheduled post. The same file added twice is stored once."""
-    src = src.expanduser().resolve()
-    if not src.is_file():
-        raise UsageError(f"The file is missing: {src}")
-    suffix = src.suffix.lower()
-    if suffix not in PHOTO_SUFFIXES | VIDEO_SUFFIXES:
-        raise UsageError(f"{src.name} isn't a photo or video this app knows.")
-    h = hashlib.sha1()
-    with open(src, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            h.update(block)
-    lib = paths.media_dir() / "library"
-    lib.mkdir(parents=True, exist_ok=True)
-    dest = lib / f"{src.stem[:40]}-{h.hexdigest()[:10]}{suffix}"
-    if not dest.exists():
-        shutil.copy2(src, dest)
-    return dest
+    try:
+        return copy_in(src)
+    except LibraryError as e:
+        raise UsageError(str(e)) from None
 
 
 def _kind(path: Path) -> ItemKind:
-    return ItemKind.VIDEO if is_video(path) else ItemKind.IMAGE
+    return kind_of(path)
 
 
 def _queue_id(store, name: str, create: bool = False) -> int:

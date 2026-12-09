@@ -436,6 +436,82 @@ class Store:
     def delete_item(self, item_id: int) -> None:
         self.conn.execute("DELETE FROM items WHERE id = ?", (item_id,))
 
+    def rename_queue(self, queue_id: int, name: str) -> None:
+        """Raises ValueError if the name is empty or another queue already has it."""
+        name = name.strip()
+        if not name:
+            raise ValueError("Give the queue a name.")
+        other = self.find_queue(name)
+        if other is not None and other != queue_id:
+            raise ValueError(f"There's already a queue called '{name}'.")
+        self.conn.execute("UPDATE queues SET name = ? WHERE id = ?", (name, queue_id))
+
+    def queue_slots(self, queue_id: int) -> list[int]:
+        """The weekly slots that post from this queue."""
+        return [r[0] for r in self.conn.execute("SELECT id FROM slots WHERE queue_id = ?", (queue_id,))]
+
+    def delete_queue(self, queue_id: int) -> list[str]:
+        """Delete a queue, its waiting items and the weekly slots that post from it. Already posted
+        items stay in the history. Returns the file paths of deleted items (to tidy the library)."""
+        with self._tx():
+            rows = self.conn.execute(
+                "SELECT id, file_path FROM items WHERE queue_id = ? AND used_at IS NULL"
+                " AND id NOT IN (SELECT item_id FROM fixed_posts WHERE status = 'pending')"
+                " AND id NOT IN (SELECT item_id FROM jobs WHERE status = 'active' AND item_id IS NOT NULL)",
+                (queue_id,)).fetchall()
+            self.conn.executemany("DELETE FROM items WHERE id = ?", [(r["id"],) for r in rows])
+            self.conn.execute("DELETE FROM queues WHERE id = ?", (queue_id,))   # slots go with it
+        return [r["file_path"] for r in rows if r["file_path"]]
+
+    def queue_counts(self, queue_id: int) -> dict[ItemKind, int]:
+        """Waiting (unused) items per kind."""
+        return {ItemKind(r[0]): r[1] for r in self.conn.execute(
+            "SELECT kind, COUNT(*) FROM items WHERE queue_id = ? AND used_at IS NULL GROUP BY kind",
+            (queue_id,))}
+
+    def used_items(self, queue_id: int, limit: int = 200) -> list[Item]:
+        """Already posted items of a queue, most recent first."""
+        return [_item(r) for r in self.conn.execute(
+            "SELECT * FROM items WHERE queue_id = ? AND used_at IS NOT NULL ORDER BY used_at DESC, id DESC"
+            " LIMIT ?", (queue_id, limit))]
+
+    def update_item(self, item_id: int, *, text: str | None = None, title: str | None = None,
+                    description: str | None = None) -> None:
+        fields = {k: v for k, v in (("text", text), ("title", title), ("description", description))
+                  if v is not None}
+        if not fields:
+            return
+        cols = ", ".join(f"{k} = ?" for k in fields)
+        self.conn.execute(f"UPDATE items SET {cols} WHERE id = ?", (*fields.values(), item_id))
+
+    def move_item(self, item_id: int, index: int) -> None:
+        """Put a waiting item at ``index`` (0 = posted next) among its queue's waiting items."""
+        item = self.get_item(item_id)
+        if item is None or item.queue_id is None or item.used_at is not None:
+            return
+        order = [i.id for i in self.list_items(item.queue_id) if i.id != item_id]
+        order.insert(max(0, min(index, len(order))), item_id)
+        self.set_order(item.queue_id, order)
+
+    def set_order(self, queue_id: int, item_ids: list[int]) -> None:
+        """Waiting items in this order (ids not in the queue are ignored; missing ones go last)."""
+        waiting = [i.id for i in self.list_items(queue_id)]
+        order = [i for i in item_ids if i in waiting] + [i for i in waiting if i not in item_ids]
+        with self._tx():
+            self.conn.executemany("UPDATE items SET position = ? WHERE id = ?",
+                                  [(n, i) for n, i in enumerate(order, 1)])
+
+    def item_busy(self, item_id: int) -> bool:
+        """True while an item is being posted or is planned as a one-off post."""
+        return self.conn.execute(
+            "SELECT 1 FROM jobs WHERE item_id = ? AND status = 'active'"
+            " UNION SELECT 1 FROM fixed_posts WHERE item_id = ? AND status = 'pending'",
+            (item_id, item_id)).fetchone() is not None
+
+    def file_in_use(self, file_path: str) -> bool:
+        row = self.conn.execute("SELECT 1 FROM items WHERE file_path = ?", (file_path,)).fetchone()
+        return row is not None
+
     def get_item(self, item_id: int) -> Item | None:
         row = self.conn.execute("SELECT * FROM items WHERE id = ?", (item_id,)).fetchone()
         return _item(row) if row else None

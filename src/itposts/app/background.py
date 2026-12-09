@@ -32,9 +32,16 @@ class _Runnable(QRunnable):
             result = self.fn()
         except Exception as e:  # noqa: BLE001 - reported to the window instead
             log.exception("background work failed")
-            self.task.failed.emit(e)
+            self._report(self.task.failed, e)
         else:
-            self.task.done.emit(result)
+            self._report(self.task.done, result)
+
+    @staticmethod
+    def _report(signal, value) -> None:
+        try:
+            signal.emit(value)
+        except RuntimeError:     # the app closed meanwhile: nobody is waiting for the answer
+            pass
 
 
 _running: set[Task] = set()     # keeps each Task alive until it has reported

@@ -49,6 +49,9 @@ how they look is checked by you with screenshots.
   edit title + description, reorder (up / down and drag), delete; used items shown greyed under
   "Already posted". DB additions: rename/delete queue, update/move item.
   *Verify:* tests for each action and the DB additions; you add your own photos and videos.
+  *Done (code, v0.12.0):* `app/library_screen.py`, `library.py` (copy in / tidy up), `thumbs.py`
+  (cached; video frame with a play sign); DB rename/delete queue, update/move/reorder item,
+  counts, used items, item_busy. Waiting on your test.
 - [ ] 6. **Preview:** pick an item and a post type → shows what will actually be posted (fixed
   photo, 9:16 version, quote card, Story with title/description; a frame for videos) plus the
   list of changes, made in a worker.

@@ -8,9 +8,13 @@
   `.gitignore`, GitHub Actions running tests on Windows + Linux.
   *Verify:* CI is green on an empty test.
   *Note:* lint + 4 tests pass locally and in GitHub Actions on Windows and Linux (Python 3.12).
-- [ ] 2. **Data model:** SQLite tables for pages, content items, queues, recurring slots,
+- [x] 2. **Data model:** SQLite tables for pages, content items, queues, recurring slots,
   fixed posts and post history, plus a schema-version table for upgrades.
   *Verify:* unit tests create, read and upgrade the database.
+  *Note:* `src/itposts/db.py`. The schema version uses SQLite's built-in `user_version` instead of a
+  separate table. Queues hold mixed content; a slot takes the next item its post type can use
+  (quote cards count as photos). The database itself refuses a second 'posted' row for the same
+  occurrence and page. 21 new tests.
 - [ ] 3. **Secure settings:** page tokens in Windows Credential Manager via `keyring`;
   app folder under `%LOCALAPPDATA%\ITPostsForYou`.
   *Verify:* tests with a fake keyring; a token never appears in the database or logs.

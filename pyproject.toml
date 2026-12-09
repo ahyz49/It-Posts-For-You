@@ -8,8 +8,10 @@ description = "Schedules and publishes photos, text, videos, Reels and Stories t
 readme = "README.md"
 requires-python = ">=3.12"
 dynamic = ["version"]
-# Runtime dependencies are added by the tasks that need them.
-dependencies = []
+# Runtime dependencies (more are added by the tasks that need them).
+dependencies = [
+    "keyring>=25",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]

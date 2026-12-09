@@ -15,9 +15,12 @@
   separate table. Queues hold mixed content; a slot takes the next item its post type can use
   (quote cards count as photos). The database itself refuses a second 'posted' row for the same
   occurrence and page. 21 new tests.
-- [ ] 3. **Secure settings:** page tokens in Windows Credential Manager via `keyring`;
+- [x] 3. **Secure settings:** page tokens in Windows Credential Manager via `keyring`;
   app folder under `%LOCALAPPDATA%\ITPostsForYou`.
   *Verify:* tests with a fake keyring; a token never appears in the database or logs.
+  *Note:* `paths.py` (app folder + settings.json), `vault.py` (Credential Manager; the app secret
+  is stored there too), `log.py` (rotating UTF-8 log that hides tokens, secrets and `access_token=`
+  values). Includes a test against the real Credential Manager that runs on the Windows CI machine.
 - [ ] 4. **Facebook connection:** user token → long-lived token → list Pages → Page tokens
   (from the current `get_token.py`), plus a health check (token valid, permissions present).
   *Verify:* tests against recorded API responses; one manual run on a real Page.

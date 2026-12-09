@@ -60,7 +60,7 @@ def test_client_uses_current_version_and_user_agent():
     fake = FakeGraph().on("GET", "1001", "page_1001.json")
     GraphClient(fake).get("1001", fields="id,name")
     call = fake.calls[0]
-    assert GRAPH_VERSION == "v26.0"
+    assert GRAPH_VERSION == "v27.0"
     assert call["params"] == {"fields": "id,name"}
     assert call["headers"]["User-Agent"].startswith("ITPostsForYou/")
 

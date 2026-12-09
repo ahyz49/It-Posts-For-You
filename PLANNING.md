@@ -24,7 +24,7 @@
 - [x] 4. **Facebook connection:** user token → long-lived token → list Pages → Page tokens
   (from the current `get_token.py`), plus a health check (token valid, permissions present).
   *Verify:* tests against recorded API responses; one manual run on a real Page.
-  *Note:* `facebook/graph.py` (client, Graph API v26.0, errors explained in plain language),
+  *Note:* `facebook/graph.py` (client, Graph API v26.0 → v27.0 in task 5, errors explained in plain language),
   `facebook/connect.py` (connect + health check), `itposts connect / pages / check` commands.
   Real-Page test passed on Windows (2026-12-09): `itposts check` → OK, no warnings
   (Page token valid, never expires, correct Page and app, all permissions, live call works).
@@ -35,6 +35,13 @@
   description fields for feed videos), behind a `Platform` interface so Instagram can be added later. Check the
   current Graph API version and the size and length limits for each type against Meta's docs first.
   *Verify:* tests with a mocked API; `itposts post-now --type X --page Y` posts each type to a real test Page.
+  *Note:* `platform.py` (Publisher interface), `facebook/publish.py`, `itposts post-now`. Built from
+  Meta's v27.0 docs (read 2026-12-09); Graph API moved to **v27.0** (latest, 2026-11-04). Feed videos use
+  the chunked `start/transfer/finish` upload on graph-video (works with Page tokens); Reels and video
+  Stories use rupload; Reels/video Stories are polled until processed so rejections show as failures.
+  Limits found: Reels 3–90 s and Story videos 3–60 s, 9:16, ≥540×960, 24–60 fps; photos ≤10 MB;
+  **30 API Reels per Page per 24 h** (the scheduler must respect this; task 8). 25 new tests.
+  **Waiting:** owner's real test (`docs/testing/02-post-each-type.md`).
 - [ ] 6. **Media fixer:** Pillow + bundled ffmpeg. Converts formats, resizes, crops or pads to
   the right shape per type (9:16 Reels/Stories), trims videos that are too long and
   logs every change.

@@ -4,20 +4,25 @@ Available now:
   itposts connect   connect Facebook Pages (asks for App ID, App Secret and a token)
   itposts pages     list connected Pages
   itposts check     check every Page connection
-Coming in task 10: run, dry-run, post-now.
+  itposts post-now  publish one post right away (for testing)
+Coming in task 10: run, dry-run.
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
+import uuid
 from getpass import getpass
+from pathlib import Path
 
 from itposts import APP_NAME, __version__, paths
-from itposts.db import open_db
+from itposts.db import PostType, open_db
 from itposts.facebook.connect import REQUIRED_SCOPES, ConnectError, check_pages, connect
 from itposts.facebook.graph import GraphClient
+from itposts.facebook.publish import FacebookPublisher
 from itposts.log import setup_logging
+from itposts.platform import PostRequest, PublishError
 from itposts.secret_input import ask_secret, clean, is_app_secret, is_user_token
 from itposts.vault import Vault, VaultUnavailableError
 
@@ -29,6 +34,13 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("connect", help="connect Facebook Pages")
     sub.add_parser("pages", help="list connected Pages")
     sub.add_parser("check", help="check every Page connection")
+    pn = sub.add_parser("post-now", help="publish one post right away (for testing)")
+    pn.add_argument("--page", required=True, help="Page name or Page id")
+    pn.add_argument("--type", required=True, choices=[t.value for t in PostType])
+    pn.add_argument("--file", type=Path, help="photo or video (every type except text)")
+    pn.add_argument("--text", default="", help="the post text (text posts)")
+    pn.add_argument("--title", default="")
+    pn.add_argument("--description", default="")
     return parser
 
 
@@ -96,6 +108,37 @@ def cmd_check(store, vault, settings) -> int:
     return 0 if all(h.ok for h in results) else 1
 
 
+def _find_page(store, wanted: str):
+    pages = store.list_pages()
+    for p in pages:
+        if wanted in (p.fb_page_id, str(p.id)) or p.name.casefold() == wanted.casefold():
+            return p
+    names = ", ".join(p.name for p in pages) or "none yet; run  itposts connect"
+    raise ConnectError(f"No connected Page called '{wanted}'. Connected Pages: {names}.")
+
+
+def cmd_post_now(store, vault, args) -> int:
+    page = _find_page(store, args.page)
+    token = vault.get_page_token(page.fb_page_id)
+    if not token:
+        raise ConnectError(f"No saved connection for {page.name}. Run  itposts connect  again.")
+    post = PostRequest(PostType(args.type), file=args.file.expanduser().resolve() if args.file else None,
+                       text=args.text, title=args.title, description=args.description)
+    job_key = f"manual:{uuid.uuid4().hex}"
+    print(f"Publishing a {post.post_type} to {page.name}... (videos can take a few minutes)")
+    try:
+        result = FacebookPublisher(GraphClient()).publish(page.fb_page_id, token, post)
+    except PublishError as e:
+        store.record(job_key, page.id, post.post_type, "failed", error=e.message)
+        print(f"Not published: {e.message}", file=sys.stderr)
+        return 1
+    store.record(job_key, page.id, post.post_type, "posted", fb_post_id=result.post_id)
+    print(f"Published. Post id {result.post_id}")
+    if result.url:
+        print(f"See it at {result.url}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):  # Windows consoles may not be UTF-8
         if stream is not None and hasattr(stream, "reconfigure"):
@@ -113,6 +156,8 @@ def main(argv: list[str] | None = None) -> int:
         vault, settings = Vault(), paths.Settings.load()
         if args.command == "connect":
             return cmd_connect(store, vault, settings)
+        if args.command == "post-now":
+            return cmd_post_now(store, vault, args)
         return cmd_check(store, vault, settings)
     except (ConnectError, VaultUnavailableError) as e:
         print(f"\n{e}", file=sys.stderr)

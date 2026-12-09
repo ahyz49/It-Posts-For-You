@@ -21,8 +21,9 @@ from typing import Any
 
 from itposts import __version__
 
-GRAPH_VERSION = "v26.0"  # https://developers.facebook.com/docs/graph-api/changelog
+GRAPH_VERSION = "v27.0"  # latest per https://developers.facebook.com/docs/graph-api/changelog (2026-11-04)
 GRAPH_HOST = "https://graph.facebook.com"
+VIDEO_HOST = "https://graph-video.facebook.com"  # for chunked feed-video uploads
 USER_AGENT = f"ITPostsForYou/{__version__}"
 
 Transport = Callable[[str, str, bytes | None, dict[str, str]], tuple[int, bytes]]
@@ -95,7 +96,10 @@ def _urllib_transport(
         raise GraphError(f"network error: {reason}", type="network") from None
 
 
-def multipart(fields: Mapping[str, str], files: Mapping[str, Path]) -> tuple[bytes, str]:
+FilePart = Path | tuple[str, bytes]  # a file on disk, or (filename, raw bytes)
+
+
+def multipart(fields: Mapping[str, str], files: Mapping[str, FilePart]) -> tuple[bytes, str]:
     """Encode form fields and files as multipart/form-data. Returns (body, content_type)."""
     boundary = f"----itposts{uuid.uuid4().hex}"
     parts: list[bytes] = []
@@ -103,11 +107,12 @@ def multipart(fields: Mapping[str, str], files: Mapping[str, Path]) -> tuple[byt
         parts.append(
             f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
         )
-    for name, path in files.items():
+    for name, part in files.items():
+        filename, data = (part.name, part.read_bytes()) if isinstance(part, Path) else part
         parts.append(
-            f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{path.name}"\r\n'
+            f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; filename="{filename}"\r\n'
             "Content-Type: application/octet-stream\r\n\r\n".encode()
-            + path.read_bytes()
+            + data
             + b"\r\n"
         )
     parts.append(f"--{boundary}--\r\n".encode())
@@ -119,10 +124,10 @@ class GraphClient:
         self.transport = transport or _urllib_transport
         self.version = version
 
-    def url(self, path: str) -> str:
+    def url(self, path: str, host: str = GRAPH_HOST) -> str:
         if path.startswith("https://"):
-            return path  # paging "next" links are absolute
-        return f"{GRAPH_HOST}/{self.version}/{path.lstrip('/')}"
+            return path  # paging "next" links and upload URLs are absolute
+        return f"{host}/{self.version}/{path.lstrip('/')}"
 
     def get(self, path: str, **params: Any) -> dict:
         url = self.url(path)
@@ -130,13 +135,19 @@ class GraphClient:
             url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params)
         return self._send("GET", url, None, {})
 
-    def post(self, path: str, files: Mapping[str, Path] | None = None, **fields: Any) -> dict:
+    def post(
+        self, path: str, files: Mapping[str, FilePart] | None = None, host: str = GRAPH_HOST, **fields: Any
+    ) -> dict:
         str_fields = {k: _form_value(v) for k, v in fields.items() if v is not None}
         if files:
             body, ctype = multipart(str_fields, files)
         else:
             body, ctype = urllib.parse.urlencode(str_fields).encode(), "application/x-www-form-urlencoded"
-        return self._send("POST", self.url(path), body, {"Content-Type": ctype})
+        return self._send("POST", self.url(path, host), body, {"Content-Type": ctype})
+
+    def post_binary(self, url: str, data: bytes, headers: Mapping[str, str]) -> dict:
+        """Raw upload (rupload.facebook.com). The token goes in the Authorization header."""
+        return self._send("POST", url, data, {"Content-Type": "application/octet-stream", **headers})
 
     def get_all(self, path: str, **params: Any) -> list[dict]:
         """Follow ``paging.next`` links and return every item of ``data``."""

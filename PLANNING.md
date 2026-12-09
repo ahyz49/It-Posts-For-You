@@ -77,6 +77,11 @@ how they look is checked by you with screenshots.
   the reason. Scheduler additions: skip an occurrence, post an occurrence now.
   *Verify:* tests that skip and post-now affect only that occurrence and never post twice;
   you skip one and post one early.
+  *Done (code, v0.15.0):* `app/upcoming.py` (14 days by day; being posted / retrying shown first;
+  Skip this one + Undo skip, Post now, Edit…, Preview…; Recently: posted with an "open on Facebook"
+  link, failures with the reason, skips with why). `scheduler.py`: skip_occurrence, undo_skip,
+  post_now (claims that occurrence with the item shown, in one locked transaction, so it can't
+  post twice); the engine checks at once after Post now. Waiting on your test.
 - [ ] 9. **Activity + Settings:** Activity: the event log (filter "needs me"), unread badge on
   the sidebar, mark all seen, open the log folder. Settings: branding with a live quote-card
   preview, open the backgrounds folder, start with Windows (HKCU Run entry), notify on every

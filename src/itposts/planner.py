@@ -23,6 +23,9 @@ class Planned:
     label: str                       # the slot's name, or "one-off"
     item: Item | None
     notes: list[str] = field(default_factory=list)
+    source: str = ""                 # "slot" or "fixed"
+    source_id: int = 0               # the slot's or one-off post's id
+    key: str = ""                    # the scheduler's job key for this occurrence
 
     @property
     def content(self) -> str:
@@ -47,7 +50,8 @@ def plan_ahead(store: Store, start: datetime, end: datetime) -> list[Planned]:
         for t in slot_times(slot.weekdays, slot.time, start, end):
             if store.job_exists(slot_key(slot.id, t)):
                 continue
-            plan = Planned(t, slot.post_type, names, label, None)
+            plan = Planned(t, slot.post_type, names, label, None, source="slot", source_id=slot.id,
+                           key=slot_key(slot.id, t))
             if not names:
                 plan.notes.append("skipped: all its Pages are switched off")
             entries.append((t, slot.id, plan, slot.queue_id if names else None))
@@ -56,7 +60,8 @@ def plan_ahead(store: Store, start: datetime, end: datetime) -> list[Planned]:
         t = datetime.fromisoformat(fp.run_at)
         if start < t <= end and not store.job_exists(f"fixed:{fp.id}"):
             names = [pages[p].name for p in fp.page_ids if p in pages and pages[p].enabled]
-            plan = Planned(t, fp.post_type, names, "one-off", store.get_item(fp.item_id))
+            plan = Planned(t, fp.post_type, names, "one-off", store.get_item(fp.item_id), source="fixed",
+                           source_id=fp.id, key=f"fixed:{fp.id}")
             entries.append((t, 0, plan, None))
 
     entries.sort(key=lambda e: (e[0], e[1]))

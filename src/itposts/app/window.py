@@ -144,6 +144,7 @@ class MainWindow(QMainWindow):
         engine.status_changed.connect(self._on_status)
         engine.event.connect(lambda _e: self._refresh_current())
         home.pause_requested.connect(engine.pause)
+        self.screens["Upcoming"].check_now_requested.connect(engine.check_now)
         self._on_status(engine.state, engine.message)
 
     def _on_status(self, state: str, message: str) -> None:

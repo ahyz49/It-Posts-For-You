@@ -23,11 +23,12 @@ All schedule times are local wall-clock times, as the user sees them.
 from __future__ import annotations
 
 import shutil
+import sqlite3
 from collections.abc import Callable
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 
-from itposts.db import WEEKDAYS, ItemKind, PostType, Store
+from itposts.db import COMPATIBLE, WEEKDAYS, ItemKind, PostType, Store
 from itposts.events import Event, EventKind
 from itposts.facebook.publish import REELS_PER_24H
 from itposts.log import get_logger
@@ -68,6 +69,73 @@ def _local(utc_iso: str) -> datetime:
 
 def _when(t: datetime) -> str:
     return f"{t:%a %d %b %H:%M}"
+
+
+# ---------------------------------------------------------------- the user's changes to one occurrence
+
+SKIPPED_BY_YOU = "skipped by you"
+
+
+def skip_occurrence(store: Store, source: str, source_id: int, t: datetime) -> str | None:
+    """Skip one time of a weekly slot (its item stays in the queue), or cancel a one-off post.
+    Raises ValueError if posting it has already begun. Returns a library file that only the
+    cancelled one-off post used (to tidy up), if any."""
+    if source == "fixed":
+        return store.cancel_fixed_post(source_id)
+    slot = _slot_at(store, source_id, t)
+    try:
+        store.create_job(slot_key(slot.id, t), "slot", slot.id, t, slot.post_type, None, slot.page_ids,
+                         status="skipped", note=SKIPPED_BY_YOU)
+    except sqlite3.IntegrityError:
+        raise ValueError("it has already been posted, skipped or started") from None
+    return None
+
+
+def _slot_at(store: Store, slot_id: int, t: datetime):
+    """The slot, if t is one of its times (it may have been edited since the list was shown)."""
+    slot = store.get_slot(slot_id)
+    if slot is None:
+        raise ValueError("that posting time no longer exists")
+    if t not in slot_times(slot.weekdays, slot.time, t - timedelta(minutes=1), t):
+        raise ValueError("that posting time was changed meanwhile")
+    return slot
+
+
+def undo_skip(store: Store, job_key: str, now: datetime) -> None:
+    job = store.get_job(job_key)
+    if job is None or job["status"] != "skipped" or job["note"] != SKIPPED_BY_YOU:
+        raise ValueError("it isn't skipped any more")
+    if datetime.fromisoformat(job["due_at"]) <= now:
+        raise ValueError("its time has passed")
+    store.delete_job(job_key)
+
+
+def post_now(store: Store, source: str, source_id: int, t: datetime, item_id: int | None,
+             now: datetime) -> str:
+    """Post one occurrence at once, with the content the plan showed for it. Its planned time then
+    posts nothing more. Returns the job key; the scheduler publishes it at its next check."""
+    if source == "fixed":
+        fp = store.get_fixed_post(source_id)
+        if fp is None or store.fixed_post_started(source_id):
+            raise ValueError("it has already been posted, cancelled or started")
+        key, ptype, page_ids, item_id = f"fixed:{fp.id}", fp.post_type, fp.page_ids, fp.item_id
+    else:
+        slot = _slot_at(store, source_id, t)
+        key, ptype, page_ids = slot_key(slot.id, t), slot.post_type, slot.page_ids
+    if item_id is None:
+        raise ValueError("there's nothing to post: its queue has no suitable content")
+    item = store.get_item(item_id)
+    if item is None or item.kind not in COMPATIBLE[ptype]:
+        raise ValueError("its content was deleted or changed")
+    on = {p.id for p in store.list_pages(enabled_only=True)}
+    off = [p for p in page_ids if p not in on]
+    if len(off) == len(page_ids):
+        raise ValueError("all its Pages are switched off")
+    try:
+        store.claim_now(key, source, source_id, now, ptype, item_id, page_ids, skipped_pages=off)
+    except sqlite3.IntegrityError:
+        raise ValueError("it has already been posted, skipped or started") from None
+    return key
 
 
 class Scheduler:

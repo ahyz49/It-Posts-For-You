@@ -758,20 +758,63 @@ class Store:
                    use_item: bool = False) -> None:
         """Claim an occurrence in one transaction (and mark its queue item used, if use_item)."""
         with self._tx():
-            self.conn.execute(
-                "INSERT INTO jobs (job_key, source, source_id, due_at, post_type, item_id, status, note,"
-                " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (job_key, source, source_id, due_at.isoformat(timespec="minutes"), PostType(post_type),
-                 item_id, status, note, _now()),
-            )
-            skipped = set(skipped_pages)
-            self.conn.executemany(
-                "INSERT INTO job_pages (job_key, page_id, status, error) VALUES (?, ?, ?, ?)",
-                [(job_key, p, "skipped" if p in skipped else "waiting", "Page is switched off" if p in skipped
-                  else None) for p in page_ids],
-            )
-            if use_item and item_id is not None:
-                self.conn.execute("UPDATE items SET used_at = ? WHERE id = ?", (_now(), item_id))
+            self._insert_job(job_key, source, source_id, due_at, post_type, item_id, page_ids, status, note,
+                             skipped_pages, use_item)
+
+    def _insert_job(self, job_key, source, source_id, due_at, post_type, item_id, page_ids, status, note,
+                    skipped_pages, use_item) -> None:
+        self.conn.execute(
+            "INSERT INTO jobs (job_key, source, source_id, due_at, post_type, item_id, status, note,"
+            " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (job_key, source, source_id, due_at.isoformat(timespec="minutes"), PostType(post_type),
+             item_id, status, note, _now()),
+        )
+        skipped = set(skipped_pages)
+        self.conn.executemany(
+            "INSERT INTO job_pages (job_key, page_id, status, error) VALUES (?, ?, ?, ?)",
+            [(job_key, p, "skipped" if p in skipped else "waiting", "Page is switched off" if p in skipped
+              else None) for p in page_ids],
+        )
+        if use_item and item_id is not None:
+            self.conn.execute("UPDATE items SET used_at = ? WHERE id = ?", (_now(), item_id))
+
+    def claim_now(self, job_key: str, source: str, source_id: int, due_at: datetime,
+                  post_type: PostType | str, item_id: int, page_ids: Iterable[int],
+                  skipped_pages: Iterable[int] = ()) -> None:
+        """Claim an occurrence to post at once (the user's "Post now"). Raises ValueError if the
+        occurrence was claimed meanwhile, or the item was used or taken by another post."""
+        self.conn.execute("BEGIN IMMEDIATE")      # nobody else may write between the check and the claim
+        try:
+            if self.job_exists(job_key):
+                raise ValueError("it has already been posted, skipped or started")
+            row = self.conn.execute("SELECT used_at FROM items WHERE id = ?", (item_id,)).fetchone()
+            if row is None or row[0] is not None:
+                raise ValueError("its content was already posted or deleted")
+            if self.conn.execute("SELECT 1 FROM jobs WHERE item_id = ? AND status = 'active'",
+                                 (item_id,)).fetchone():
+                raise ValueError("its content is being posted right now")
+            self._insert_job(job_key, source, source_id, due_at, post_type, item_id, page_ids, "active", "",
+                             skipped_pages, True)
+        except BaseException:
+            self.conn.execute("ROLLBACK")
+            raise
+        self.conn.execute("COMMIT")
+
+    def delete_job(self, job_key: str) -> None:
+        self.conn.execute("DELETE FROM jobs WHERE job_key = ?", (job_key,))
+
+    def skipped_jobs(self, note: str, after: datetime) -> list[sqlite3.Row]:
+        """Skipped occurrences with this note, due after ``after`` (local time), soonest first."""
+        return self.conn.execute(
+            "SELECT * FROM jobs WHERE status = 'skipped' AND note = ? AND due_at > ? ORDER BY due_at",
+            (note, after.isoformat(timespec="minutes"))).fetchall()
+
+    def recent_jobs(self, until: datetime, limit: int = 40) -> list[sqlite3.Row]:
+        """Finished, failed and skipped occurrences due by ``until`` (local time), newest first."""
+        return self.conn.execute(
+            "SELECT * FROM jobs WHERE status != 'active' AND due_at <= ?"
+            " ORDER BY due_at DESC, created_at DESC LIMIT ?",
+            (until.isoformat(timespec="minutes"), limit)).fetchall()
 
     def active_jobs(self) -> list[sqlite3.Row]:
         return self.conn.execute(

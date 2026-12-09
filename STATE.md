@@ -43,7 +43,9 @@
   v0.13.0. Owner's test passed.
 - **Last done (Phase 2 task 7):** Schedule screen (weekly times + one-off posts). v0.14.0.
   Owner's test passed (real schedule set up).
-- **Next step:** Phase 2 task 8 (Upcoming), when the owner says go.
+- **Last done (Phase 2 task 8, code):** Upcoming screen (skip / undo / post now / edit / preview;
+  recent posts with Facebook links). v0.15.0. Waiting on the owner's test.
+- **Next step:** owner tests task 8, then Phase 2 task 9 (Activity + Settings).
 - **Owner reminder:** an old daily 17:45 photo test slot (queue 'Test') was still on; told them to remove it.
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at

@@ -23,6 +23,10 @@ class FakeEngine(QObject):
         self.state, self.message = "on", "Posting is on."
         self.pauses: list[bool] = []
         self.shutdowns = 0
+        self.checks = 0
+
+    def check_now(self):
+        self.checks += 1
 
     @property
     def paused(self):
@@ -153,3 +157,9 @@ def test_nothing_planned_shows_a_hint(store, tmp_path, qtbot):
     app = App(store, tmp_path, qtbot, available=True)
     home = app.window.screens["Home"]
     assert home.coming.isHidden() and not home.coming_empty.isHidden()
+
+
+def test_post_now_asks_the_engine_to_check_at_once(store, tmp_path, qtbot):
+    app = App(store, tmp_path, qtbot, available=True)
+    app.window.screens["Upcoming"].check_now_requested.emit()
+    assert app.engine.checks == 1

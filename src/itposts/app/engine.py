@@ -142,6 +142,7 @@ class PostingEngine(QObject):
 
     _set_paused = Signal(bool)
     _stop = Signal()
+    _check = Signal()
 
     def __init__(self, db_path: Path, make_scheduler: Callable[[Store], object], lock_path: Path, *,
                  interval_ms: int = TICK_MS, clock: Callable[[], datetime] = datetime.now,
@@ -155,6 +156,7 @@ class PostingEngine(QObject):
         self._thread.started.connect(self.worker.start)
         self._set_paused.connect(self.worker.set_paused)
         self._stop.connect(self.worker.stop)
+        self._check.connect(self.worker.tick)
         self.worker.status.connect(self._on_status)
         self.worker.event.connect(self.event)
         self.worker.notify.connect(self.notify)
@@ -171,6 +173,10 @@ class PostingEngine(QObject):
 
     def resume(self) -> None:
         self.pause(False)
+
+    def check_now(self) -> None:
+        """Check for due posts at once (after "Post now"), not at the next 30-second tick."""
+        self._check.emit()
 
     @property
     def paused(self) -> bool:

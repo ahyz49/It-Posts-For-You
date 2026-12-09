@@ -408,6 +408,56 @@ class FixedDialog(QDialog):
             self.accept()
 
 
+# ---------------------------------------------------------------- saving (Schedule and Upcoming)
+
+
+def save_slot(screen: Screen, values: dict, slot_id: int | None) -> int | None:
+    """Save the weekly-time dialog's values (asking first if its queue has nothing to post).
+    Returns the slot's id, or None if not saved. ``screen`` gives the ask/tell dialogs."""
+    warning = empty_warning(screen.store, values["queue_id"], values["post_type"])
+    if warning and not screen.ask("Nothing to post yet", warning + "\n\nSave it anyway?"):
+        return None
+    args = (values["weekdays"], values["time"], values["post_type"], values["queue_id"], values["page_ids"])
+    try:
+        if slot_id is None:
+            slot_id = screen.store.add_slot(*args, name=values["name"])
+        else:
+            screen.store.update_slot(slot_id, *args, name=values["name"])
+    except ValueError as e:
+        screen.tell("Posting time", str(e))
+        return None
+    log.info("weekly slot %s saved: %s %s %s", slot_id, values["weekdays"], values["time"],
+             values["post_type"])
+    return slot_id
+
+
+def edit_slot(screen: Screen, slot_id: int) -> bool:
+    slot = screen.store.get_slot(slot_id)
+    if slot is None:
+        return False
+    values = screen.slot_dialog(slot)
+    return values is not None and save_slot(screen, values, slot.id) is not None
+
+
+def edit_fixed_post(screen: Screen, fixed_id: int) -> bool:
+    fp = screen.store.get_fixed_post(fixed_id)
+    if fp is None:
+        return False
+    if screen.store.fixed_post_started(fp.id):
+        screen.tell("One-off post", "This one is being posted right now, so it can't be changed.")
+        return False
+    values = screen.fixed_dialog(fp)
+    if values is None:
+        return False
+    try:
+        screen.store.update_fixed_post(fp.id, values["post_type"], values["run_at"], values["page_ids"])
+    except ValueError as e:
+        screen.tell("One-off post", f"Couldn't change it: {e}.")
+        return False
+    log.info("one-off post %s changed", fp.id)
+    return True
+
+
 # ---------------------------------------------------------------- the screen
 
 
@@ -576,21 +626,9 @@ class ScheduleScreen(Screen):
 
     # weekly times ---------------------------------------------------------------------
     def _save_slot(self, values: dict, slot_id: int | None) -> bool:
-        warning = empty_warning(self.store, values["queue_id"], values["post_type"])
-        if warning and not self.ask("Nothing to post yet", warning + "\n\nSave it anyway?"):
+        slot_id = save_slot(self, values, slot_id)
+        if slot_id is None:
             return False
-        args = (values["weekdays"], values["time"], values["post_type"], values["queue_id"],
-                values["page_ids"])
-        try:
-            if slot_id is None:
-                slot_id = self.store.add_slot(*args, name=values["name"])
-            else:
-                self.store.update_slot(slot_id, *args, name=values["name"])
-        except ValueError as e:
-            self.tell("Posting time", str(e))
-            return False
-        log.info("weekly slot %s saved: %s %s %s", slot_id, values["weekdays"], values["time"],
-                 values["post_type"])
         self.refresh()
         self._select(self.slots, slot_id)
         return True
@@ -602,12 +640,9 @@ class ScheduleScreen(Screen):
 
     def edit_slot(self) -> None:
         sid = self._current(self.slots)
-        slot = self.store.get_slot(sid) if sid is not None else None
-        if slot is None:
-            return
-        values = self.slot_dialog(slot)
-        if values is not None:
-            self._save_slot(values, slot.id)
+        if sid is not None and edit_slot(self, sid):
+            self.refresh()
+            self._select(self.slots, sid)
 
     def toggle_slot(self) -> None:
         sid = self._current(self.slots)
@@ -692,22 +727,11 @@ class ScheduleScreen(Screen):
 
     def edit_fixed(self) -> None:
         fid = self._current(self.fixed)
-        fp = self.store.get_fixed_post(fid) if fid is not None else None
-        if fp is None:
+        if fid is None:
             return
-        if self.store.fixed_post_started(fp.id):
-            self.tell("One-off post", "This one is being posted right now, so it can't be changed.")
-            self.refresh()
-            return
-        values = self.fixed_dialog(fp)
-        if values is None:
-            return
-        try:
-            self.store.update_fixed_post(fp.id, values["post_type"], values["run_at"], values["page_ids"])
-        except ValueError as e:
-            self.tell("One-off post", f"Couldn't change it: {e}.")
+        edit_fixed_post(self, fid)
         self.refresh()
-        self._select(self.fixed, fp.id)
+        self._select(self.fixed, fid)
 
     def cancel_fixed(self) -> None:
         fid = self._current(self.fixed)

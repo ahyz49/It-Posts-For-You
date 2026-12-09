@@ -140,3 +140,27 @@ def test_shutdown_before_start_still_finishes(w, qtbot):
     r = Run(w, qtbot)
     with qtbot.waitSignal(r.engine.finished, timeout=2000):
         r.engine.shutdown()
+
+
+def test_check_now_posts_without_waiting_for_the_next_tick(w, qtbot, tmp_path):
+    from itposts.app.engine import PostingEngine as Engine
+    from itposts.planner import plan_ahead
+    from itposts.scheduler import post_now
+
+    q = w.queue(n=3)
+    sid = w.slot(["wed"], "09:00", q)
+    def make(store):
+        return Scheduler(store, w.vault, w.fb, w.tmp / "work", clock=w.clock, prepare_fn=fake_prepare)
+
+    engine = Engine(w.tmp / "t.db", make, tmp_path / "run.lock", interval_ms=60_000,
+                    clock=w.clock)                       # without check_now: next tick in a minute
+    engine.start()
+    qtbot.waitUntil(lambda: engine.state == ON, timeout=5000)
+    [wed] = plan_ahead(w.store, w.clock.t, w.clock.t.replace(day=7))
+    post_now(w.store, "slot", sid, wed.at, wed.item.id, w.clock.t)
+    engine.check_now()
+    qtbot.waitUntil(lambda: len(w.fb.posts) == 1, timeout=5000)
+    assert w.texts() == ["Motivation 1"]
+    with qtbot.waitSignal(engine.finished, timeout=5000):
+        engine.shutdown()
+    assert engine.wait(5000)

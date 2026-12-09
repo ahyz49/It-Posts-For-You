@@ -20,6 +20,7 @@ from itposts.app.context import AppContext
 from itposts.app.library_screen import LibraryScreen
 from itposts.app.pages import PagesScreen
 from itposts.app.schedule import ScheduleScreen
+from itposts.app.upcoming import UpcomingScreen
 from itposts.events import ATTENTION, TITLES, EventKind
 from itposts.planner import plan_ahead
 
@@ -125,12 +126,6 @@ class HomeScreen(Screen):
     def mark_seen(self) -> None:
         self.store.mark_events_seen()
         self.refresh()
-
-
-class UpcomingScreen(Placeholder):
-    title = "Upcoming"
-    subtitle = "The next two weeks, and what was posted recently."
-    coming = "Coming in task 8: skip, post now and edit for each upcoming post."
 
 
 class ActivityScreen(Placeholder):

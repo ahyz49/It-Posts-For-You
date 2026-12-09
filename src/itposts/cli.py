@@ -9,7 +9,13 @@ Available now:
   itposts quote     make a quote card (feed + Story) to look at
   itposts brand     show or set the quote-card branding (monogram, name, watermark)
   itposts log       show the activity log (what was posted, what needs your attention)
-Coming in task 10: run, dry-run.
+Content and schedule (until the desktop app):
+  itposts queue     add / list / show content queues
+  itposts add       add photos, videos, text or quotes to a queue
+  itposts slot      add / list / remove weekly posting times
+  itposts schedule  plan one post at a set date and time
+  itposts dry-run   show what would be posted in the next days, without posting
+  itposts run       post on schedule (keep the window open)
 """
 
 from __future__ import annotations
@@ -23,8 +29,9 @@ from datetime import datetime
 from getpass import getpass
 from pathlib import Path
 
-from itposts import APP_NAME, __version__, paths
+from itposts import APP_NAME, __version__, cli_plan, paths
 from itposts.cards import Brand, quote_seed, render_quote
+from itposts.cli_plan import UsageError, backgrounds, find_page
 from itposts.db import PostType, open_db
 from itposts.events import ATTENTION, TITLES, Event, EventKind, EventStream
 from itposts.facebook.connect import REQUIRED_SCOPES, ConnectError, check_pages, connect
@@ -62,6 +69,42 @@ def build_parser() -> argparse.ArgumentParser:
     qt = sub.add_parser("quote", help="make a quote card (feed and Story) to look at; nothing is posted")
     qt.add_argument("--text", required=True)
     qt.add_argument("--out", type=Path, default=Path("."), help="folder to save in (default: here)")
+    # --- content and schedule (until the desktop app has screens for these)
+    qu = sub.add_parser("queue", help="content queues: add, list, show")
+    qu.add_argument("action", choices=["add", "list", "show"])
+    qu.add_argument("name", nargs="?", default="")
+    ad = sub.add_parser("add", help="add photos, videos, text or quotes to a queue")
+    ad.add_argument("--queue", required=True)
+    ad.add_argument("--file", type=Path, action="append", default=[], help="a photo or video (repeatable)")
+    ad.add_argument("--folder", type=Path, help="every photo and video in this folder, by name")
+    ad.add_argument("--text", action="append", default=[], help="a text post (repeatable)")
+    ad.add_argument("--quote", action="append", default=[], help="a quote for a quote card (repeatable)")
+    ad.add_argument("--title", default="")
+    ad.add_argument("--description", default="")
+    sl = sub.add_parser("slot", help="weekly posting times: add, list, remove")
+    sl.add_argument("action", choices=["add", "list", "remove"])
+    sl.add_argument("id", nargs="?", type=int, help="slot number (remove)")
+    sl.add_argument("--days", help="e.g. mon,wed,fri  or  every")
+    sl.add_argument("--time", help="24-hour time, e.g. 09:00")
+    sl.add_argument("--type", choices=[t.value for t in PostType])
+    sl.add_argument("--queue")
+    sl.add_argument("--page", action="append", default=[], help="Page name (repeatable)")
+    sl.add_argument("--name", default="")
+    sc = sub.add_parser("schedule", help="one post at a set date and time")
+    sc.add_argument("--at", required=True, help='e.g. "2026-12-24 18:00"')
+    sc.add_argument("--type", required=True, choices=[t.value for t in PostType])
+    sc.add_argument("--page", action="append", required=True, help="Page name (repeatable)")
+    sc.add_argument("--file", type=Path)
+    sc.add_argument("--text", default="")
+    sc.add_argument("--quote", default="")
+    sc.add_argument("--title", default="")
+    sc.add_argument("--description", default="")
+    dr = sub.add_parser("dry-run", help="show what would be posted, without posting")
+    dr.add_argument("--days", type=int, default=7)
+    rn = sub.add_parser("run", help="post on schedule (keep the window open; Ctrl+C stops)")
+    rn.add_argument("--once", action="store_true", help="check once and stop")
+    rn.add_argument("--every", type=int, default=30, help="seconds between checks (default 30)")
+    rn.add_argument("--no-notify", action="store_true", help="no Windows notifications")
     lg = sub.add_parser("log", help="show the activity log, newest first")
     lg.add_argument("--limit", type=int, default=30, help="how many entries (default 30)")
     lg.add_argument("--attention", action="store_true", help="only things that need you")
@@ -136,15 +179,6 @@ def cmd_check(store, vault, settings) -> int:
     return 0 if all(h.ok for h in results) else 1
 
 
-def _find_page(store, wanted: str):
-    pages = store.list_pages()
-    for p in pages:
-        if wanted in (p.fb_page_id, str(p.id)) or p.name.casefold() == wanted.casefold():
-            return p
-    names = ", ".join(p.name for p in pages) or "none yet; run  itposts connect"
-    raise ConnectError(f"No connected Page called '{wanted}'. Connected Pages: {names}.")
-
-
 def _print_changes(name: str, changes: list[str]) -> None:
     if changes:
         print(f"Fixed {name} for Facebook:")
@@ -171,12 +205,8 @@ def cmd_log(store, args) -> int:
     return 0
 
 
-def _backgrounds() -> list[Path]:
-    return sorted(p for p in paths.backgrounds_dir().iterdir() if p.is_file())
-
-
 def cmd_post_now(store, vault, settings, args) -> int:
-    page = _find_page(store, args.page)
+    page = find_page(store, args.page)
     token = vault.get_page_token(page.fb_page_id)
     if not token:
         raise ConnectError(f"No saved connection for {page.name}. Run  itposts connect  again.")
@@ -187,7 +217,7 @@ def cmd_post_now(store, vault, settings, args) -> int:
         try:
             ready = prepare(post_type, Path(tmp), file=file, text=args.text, quote=args.quote,
                             title=args.title, description=args.description,
-                            brand=Brand.from_settings(settings), backgrounds=_backgrounds(),
+                            brand=Brand.from_settings(settings), backgrounds=backgrounds(),
                             fix_media=not args.no_fix)
         except (MediaError, ValueError) as e:
             store.record(job_key, page.id, post_type, "failed", error=str(e))
@@ -241,7 +271,7 @@ def cmd_quote(settings, args) -> int:
     out.mkdir(parents=True, exist_ok=True)
     try:
         for story, name in ((False, "quote-feed.jpg"), (True, "quote-story.jpg")):
-            img = render_quote(args.text, story=story, brand=brand, backgrounds=_backgrounds(),
+            img = render_quote(args.text, story=story, brand=brand, backgrounds=backgrounds(),
                                index=quote_seed(args.text))
             img.save(out / name, "JPEG", quality=92, optimize=True)
             print(f"Saved {out / name}  ({img.width}x{img.height})")
@@ -265,7 +295,7 @@ def cmd_brand(settings, args) -> int:
     print(f"Monogram:  {settings.brand_monogram or '(none)'}")
     print(f"Name:      {settings.brand_name or '(none)'}")
     print(f"Watermark: {settings.brand_watermark or '(none)'}")
-    print(f"Background photos: put them in {paths.backgrounds_dir()}  (now {len(_backgrounds())})")
+    print(f"Background photos: put them in {paths.backgrounds_dir()}  (now {len(backgrounds())})")
     return 0
 
 
@@ -290,13 +320,19 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_pages(store)
         if args.command == "log":
             return cmd_log(store, args)
+        if args.command in ("queue", "add", "slot", "schedule", "dry-run"):
+            command = {"queue": cli_plan.cmd_queue, "add": cli_plan.cmd_add, "slot": cli_plan.cmd_slot,
+                       "schedule": cli_plan.cmd_schedule, "dry-run": cli_plan.cmd_dry_run}[args.command]
+            return command(store, args)
         vault, settings = Vault(), paths.Settings.load()
         if args.command == "connect":
             return cmd_connect(store, vault, settings)
         if args.command == "post-now":
             return cmd_post_now(store, vault, settings, args)
+        if args.command == "run":
+            return cli_plan.cmd_run(store, vault, args)
         return cmd_check(store, vault, settings)
-    except (ConnectError, VaultUnavailableError) as e:
+    except (ConnectError, VaultUnavailableError, UsageError) as e:
         print(f"\n{e}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:

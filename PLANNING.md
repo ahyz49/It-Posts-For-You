@@ -99,6 +99,14 @@
 - [ ] 10. **CLI and dry-run:** `itposts run` (scheduler loop), `itposts dry-run --days 7`
   (prints what would post), `itposts post-now`.
   *Verify:* a 7-day dry-run on sample data matches the schedule by hand.
+  *Note:* `itposts run` (`cli_plan.py`): ticks every 30 s, prints events, Windows notifications
+  (`notify.py`: Windows' own toast via PowerShell, text passed in environment variables, XML-escaped),
+  prunes the log daily, and a single-instance lock (`runlock.py`) so two copies can never post.
+  `itposts dry-run --days N` (`planner.py`): read-only look-ahead that hands out queue items exactly
+  like the scheduler (test: a hand-worked week matches, and the real scheduler then posts exactly
+  that). Content/schedule commands until the GUI: `queue add/list/show`, `add` (files are copied into
+  the app's library), `slot add/list/remove`, `schedule`. 15 new tests. v0.7.0.
+  **Waiting:** owner's end-to-end test (`docs/testing/05-run-on-schedule.md`).
 
 ## Risks and open questions
 - Facebook's current limits for Reels and Stories (lengths, sizes) and the API version need checking first.

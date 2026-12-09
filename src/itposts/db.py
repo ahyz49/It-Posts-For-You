@@ -396,6 +396,18 @@ class Store:
             (kind, file_path, text, title, description, queue_id, position, _now()),
         ).lastrowid
 
+    def find_queue(self, name: str) -> int | None:
+        row = self.conn.execute(
+            "SELECT id FROM queues WHERE name = ? COLLATE NOCASE", (name.strip(),)).fetchone()
+        return row[0] if row else None
+
+    def list_items(self, queue_id: int, include_used: bool = False) -> list[Item]:
+        sql = "SELECT * FROM items WHERE queue_id = ?" + ("" if include_used else " AND used_at IS NULL")
+        return [_item(r) for r in self.conn.execute(sql + " ORDER BY position, id", (queue_id,))]
+
+    def delete_item(self, item_id: int) -> None:
+        self.conn.execute("DELETE FROM items WHERE id = ?", (item_id,))
+
     def get_item(self, item_id: int) -> Item | None:
         row = self.conn.execute("SELECT * FROM items WHERE id = ?", (item_id,)).fetchone()
         return _item(row) if row else None

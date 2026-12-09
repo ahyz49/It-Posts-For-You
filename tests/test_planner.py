@@ -1,6 +1,7 @@
 """dry-run must show exactly what the scheduler will do. 2027-01-04 is a Monday."""
 
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import pytest
 from test_scheduler import MON, World
@@ -32,7 +33,7 @@ def sample(tmp_path, memory_keyring):
 
 def summary(plans):
     return [(f"{p.at:%a %H:%M}", str(p.post_type), ",".join(p.pages),
-             (p.item.text or p.item.file_path.rsplit("/", 1)[-1]) if p.item else "-", bool(p.notes))
+             (p.item.text or Path(p.item.file_path).name) if p.item else "-", bool(p.notes))
             for p in plans]
 
 

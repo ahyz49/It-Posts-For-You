@@ -26,7 +26,7 @@
 - **Waiting on owner:** nothing. (Reminder: they removed the test slot with `itposts slot remove`.)
 - **Last done (Phase 2 task 1, code):** app shell (`py -m itposts.app`): PySide6 window, sidebar with
   7 placeholder screens, icon, remembered size/screen (`window.ini`), single instance (QLocalServer),
-  SQLite WAL + busy timeout. v0.8.0. Owner's test on Windows passed.
+  SQLite WAL + busy timeout. v0.8.0; v0.8.1 fixed bring-to-front on Windows (focus rules). Owner's test passed.
 - **Next step:** Phase 2 task 2 (background posting + tray).
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at

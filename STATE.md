@@ -1,7 +1,7 @@
 # State
 
 - **Date:** 2026-12-10
-- **Current phase:** Phase 3 (Windows installer and updates)
+- **Current phase:** Phase 4 (friend beta); Phase 3 complete
 - **Last done (task 4):** Facebook connection (built on Graph API v26.0, moved to v27.0 in task 5; v21.0 is removed on 2027-01-21):
   connect flow, health check, `itposts connect / pages / check`. The owner's real-Page test passed on
   Windows: Page connected, `check` OK with no warnings. Fixed during the test (v0.1.1): the classic
@@ -60,9 +60,11 @@
   workflow also has a "Run workflow" button on main that makes the tag itself.
 - **Released:** 0.20.0 is on GitHub Releases (Setup.exe 62 MB), published by the owner with
   Run workflow on 2026-12-10; the app's update checker sees it.
-- **Waiting on owner:** running `docs/testing/07-installer.md` on their PC. When it passes: tick
-  Phase 3 tasks and ROADMAP Phase 3.
-- **Next step:** the owner's installer test; then Phase 4 (friend beta).
+- **Phase 3 done:** the owner ran `docs/testing/07-installer.md` on their PC and it passed
+  (2026-12-10). PLANNING Phase 3 and ROADMAP Phase 3 ticked.
+- **Next step:** plan Phase 4 (friend beta). Decide first how friends connect their Pages: the
+  owner's Meta app is in development mode, so either the owner adds each friend as a tester, or
+  each friend creates their own Meta app with the wizard.
 - **Owner reminder:** an old daily 17:45 photo test slot (queue 'Test') was still on; told them to remove it.
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at

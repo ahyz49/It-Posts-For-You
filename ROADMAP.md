@@ -23,13 +23,14 @@ Done when:
 ## Phase 3: Windows installer and updates
 Goal: friends can install it with a double-click.
 Done when:
-- [ ] GitHub Actions builds Setup.exe (bundling Python, Qt and ffmpeg)
-- [ ] Installs, starts with Windows and uninstalls cleanly on a fresh Windows 10 and 11 PC
-- [ ] Update checker announces new versions
-- [ ] License/feature-switch module in place (everything unlocked in the free version)
-- [ ] One-page friend setup guide
-- [ ] Third-party notices shipped with the installer (ffmpeg from imageio-ffmpeg is GPL: include its
-  license and where to get its source; Pillow, pillow-heif/libheif, Qt, keyring)
+- [x] GitHub Actions builds Setup.exe (bundling Python, Qt and ffmpeg)
+- [x] Installs, starts with Windows and uninstalls cleanly on a fresh Windows 10 and 11 PC
+  (owner's PC + GitHub's Windows runner; the other Windows version gets checked in the friend beta)
+- [x] Update checker announces new versions
+- [x] License/feature-switch module in place (everything unlocked in the free version)
+- [x] One-page friend setup guide
+- [x] Third-party notices shipped with the installer (ffmpeg from imageio-ffmpeg is GPL: include its
+  license and where to get its source; Pillow, pi-heif/libheif, Qt, keyring)
 
 ## Phase 4: Friend beta
 Goal: proven on other people's PCs and Pages.

@@ -1,4 +1,69 @@
-# Phase 2: Desktop app
+# Phase 3: Windows installer and updates
+
+**Goal:** friends install the app with a double-click on Windows 10/11, it starts with Windows,
+tells them when a new version is out, and uninstalls cleanly.
+
+**How it fits together:** PyInstaller freezes the app into one folder (`ITPostsForYou.exe` plus
+Python, Qt, Pillow and ffmpeg); Inno Setup wraps that folder into `ITPostsForYou-Setup-<version>.exe`.
+Both are built on GitHub's Windows runners, which also install the result silently, start it in a
+self-test mode, and uninstall it, so every push proves the installer works. A tag `v<version>`
+publishes the Setup.exe as a GitHub Release, which the app's update checker reads. Installing is
+per user (no admin rights, no UAC prompt). Data stays in `%LOCALAPPDATA%\ITPostsForYou`, so the
+pip-installed copy and the installed app share the same Pages, queues and schedule.
+
+## Tasks
+- [ ] 1. **Frozen app:** `packaging/itposts.spec` (PyInstaller, one folder, windowed, icon,
+  version info; ffmpeg from imageio-ffmpeg, keyring's Windows backend, pillow-heif; unused Qt
+  modules left out), `packaging/build.ps1`; a hidden `--self-test` option that loads every part
+  (database, Qt window offscreen, ffmpeg runs, Credential Manager reachable) and exits 0/1;
+  a Windows mutex so the installer can tell the app is running. CI job `build` on windows-latest.
+  *Verify:* CI builds the folder and `ITPostsForYou.exe --self-test` exits 0; size reported.
+- [ ] 2. **Third-party notices:** `packaging/notices.py` writes `THIRD-PARTY-NOTICES.txt` from the
+  bundled packages' own licence files (Python, Qt/PySide6 LGPL, Pillow, pillow-heif/libheif,
+  keyring, imageio-ffmpeg) plus ffmpeg's GPL notice and where to get its source; shipped in the
+  app folder; Settings → About → "Licences" opens it.
+  *Verify:* a test that every bundled distribution appears; CI checks the file is in the build.
+- [ ] 3. **Installer:** `packaging/installer.iss` (Inno Setup): per-user install to
+  `%LOCALAPPDATA%\Programs\IT Posts For You`, Start-menu shortcut, optional desktop shortcut,
+  "Start with Windows" ticked by default (the same Run entry the app's setting uses), launch at
+  the end; closes a running app before upgrading or uninstalling; the uninstaller removes the
+  shortcuts and the Run entry and asks whether to delete your content, settings and saved
+  Facebook connection too (default: keep). App support: `--forget-secrets`.
+  *Verify:* CI installs silently, runs the installed self-test, checks the Run entry, upgrades over
+  itself, uninstalls silently and checks the folder and Run entry are gone.
+- [ ] 4. **Licence and feature switches:** `itposts/license.py`: edition "Free", every feature
+  switched on, one place to ask `enabled("feature")`; Settings → About shows the edition.
+  *Verify:* unit tests; nothing behaves differently.
+- [ ] 5. **Update checker:** `itposts/updates.py` reads the latest GitHub Release (at most once a
+  day, in the background, never sends anything about you), compares versions; Home shows "Version X
+  is available" with a Download button, plus one tray pop-up per new version; Settings: "Check
+  for updates" on/off and "Check now".
+  *Verify:* tests with a fake server (newer, same, older, offline, garbage); no network in tests.
+- [ ] 6. **Releases:** `.github/workflows/release.yml`: on a `v*` tag, build, run the installer
+  test, publish the GitHub Release with the Setup.exe and the notices; version taken from the code
+  and checked against the tag.
+  *Verify:* the first release (v0.20.0) appears on GitHub with the Setup.exe; the update checker
+  of an older build sees it.
+- [ ] 7. **Friend guide + your test:** `docs/friend-guide.md` (one page: download, SmartScreen
+  "More info → Run anyway", install, the wizard, first queue and posting time, where help is);
+  `docs/testing/07-installer.md` for you: install on your PC (and on a fresh Windows 10/11, e.g.
+  Windows Sandbox or another PC), sign out/in, update, uninstall.
+  *Verify:* you run 07 and it passes; ROADMAP Phase 3 ticked.
+
+## Risks and open questions
+- **Unsigned installer:** SmartScreen warns ("Windows protected your PC"); the friend guide shows
+  the two clicks. Some antivirus programs distrust new unsigned PyInstaller apps; if a friend's
+  does, we note it and consider signing early.
+- **Size:** Qt + ffmpeg make the download roughly 80–120 MB. Acceptable; trimmed where safe.
+- **A fresh Windows 10/11 PC:** CI's runner is Windows Server, close but not the same. Your test on
+  Windows Sandbox (Windows Pro) or a friend's PC covers the rest.
+- **The pip copy and the installed app:** they share data and the single-instance lock, and the
+  "Start with Windows" entry points to whichever was started last. After installing, use the
+  installed app; `pip uninstall` the old copy when happy.
+- **Releases are public:** the repository is public, so the Setup.exe on its Releases page can be
+  downloaded by anyone with the link. It contains no secrets (each person uses their own Facebook app).
+
+# Phase 2: Desktop app (complete, 2026-12-10)
 
 **Goal:** a Windows program where a non-technical person sets up, fills queues, schedules and
 watches posting entirely with windows and drop-downs, while posting runs quietly from the tray.

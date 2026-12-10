@@ -1,7 +1,7 @@
 # State
 
 - **Date:** 2026-12-10
-- **Current phase:** Phase 2 (desktop app) done; Phase 3 (installer) next
+- **Current phase:** Phase 3 (Windows installer and updates)
 - **Last done (task 4):** Facebook connection (built on Graph API v26.0, moved to v27.0 in task 5; v21.0 is removed on 2027-01-21):
   connect flow, health check, `itposts connect / pages / check`. The owner's real-Page test passed on
   Windows: Page connected, `check` OK with no warnings. Fixed during the test (v0.1.1): the classic
@@ -51,7 +51,9 @@
   shortcuts with F1 list, empty-list hints, Tab order) and the walkthrough guide
   `docs/testing/06-desktop-app.md`. v0.17.0.
 - **Phase 2 done:** the owner ran the walkthrough start to finish and it passed. ROADMAP Phase 2 ticked.
-- **Next step:** plan Phase 3 (Windows installer and updates), when the owner says go.
+- **Current work:** Phase 3 (installer and updates), 7 tasks in PLANNING.md; the owner asked to plan
+  and build it in one go, then test once at the end.
+- **Next step:** Phase 3 task 1 (frozen app).
 - **Owner reminder:** an old daily 17:45 photo test slot (queue 'Test') was still on; told them to remove it.
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at

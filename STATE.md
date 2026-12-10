@@ -58,7 +58,9 @@
   update checker, release workflow, friend guide, owner's test `docs/testing/07-installer.md`.
   Version 0.20.0. This session can't push tags (the git proxy refuses them), so the release
   workflow also has a "Run workflow" button on main that makes the tag itself.
-- **Waiting on owner:** publishing 0.20.0 (Actions → Release → Run workflow), then running `docs/testing/07-installer.md` on their PC. When it passes: tick
+- **Released:** 0.20.0 is on GitHub Releases (Setup.exe 62 MB), published by the owner with
+  Run workflow on 2026-12-10; the app's update checker sees it.
+- **Waiting on owner:** running `docs/testing/07-installer.md` on their PC. When it passes: tick
   Phase 3 tasks and ROADMAP Phase 3.
 - **Next step:** the owner's installer test; then Phase 4 (friend beta).
 - **Owner reminder:** an old daily 17:45 photo test slot (queue 'Test') was still on; told them to remove it.

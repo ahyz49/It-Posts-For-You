@@ -37,7 +37,10 @@ def window(store, qtbot, tmp_path):
     w.show()
     w.activateWindow()
     qtbot.waitExposed(w)
-    return w
+    yield w
+    w._minute.stop()                    # nothing may touch the database once the test has closed it
+    w.close()
+    w.deleteLater()
 
 
 # plain-language errors -------------------------------------------------------------------
@@ -294,3 +297,11 @@ def test_tab_goes_from_each_list_to_its_buttons(window):
 def test_ctrl_number_puts_the_keyboard_on_the_screen(window, qtbot):
     key(qtbot, window.sidebar, Qt.Key.Key_2, Qt.KeyboardModifier.ControlModifier)
     assert window.screens["Library"].isAncestorOf(window.focusWidget())
+
+
+def test_a_hidden_window_leaves_the_database_alone(tmp_path, qtbot):
+    s = open_db(tmp_path / "x.db")
+    w = MainWindow(s, settings_file=tmp_path / "w.ini")
+    qtbot.addWidget(w)
+    s.close()
+    w._minute.timeout.emit()              # the minute timer while the window is in the tray

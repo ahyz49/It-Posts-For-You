@@ -80,6 +80,7 @@ def test_empty_activity_and_log_folder(store, qtbot):
 def test_sidebar_badge(store, qtbot, tmp_path):
     w = MainWindow(store, settings_file=tmp_path / "w.ini")
     qtbot.addWidget(w)
+    w.show()
     row = [w.sidebar.item(i).text() for i in range(w.sidebar.count())].index("Activity")
     events(store)
     w.update_badge()

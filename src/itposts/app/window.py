@@ -196,8 +196,13 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"{APP_NAME} {__version__}   •   {title}. {message}")
 
     def _refresh_current(self) -> None:
-        if self.isVisible():
-            self.stack.currentWidget().refresh()
+        if not self.isVisible():             # hidden in the tray: brought up to date when shown
+            return
+        self.stack.currentWidget().refresh()
+        self.update_badge()
+
+    def showEvent(self, event) -> None:  # noqa: N802 - Qt's name
+        super().showEvent(event)
         self.update_badge()
 
     def update_badge(self) -> None:

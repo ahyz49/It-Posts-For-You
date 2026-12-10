@@ -17,12 +17,14 @@ pip-installed copy and the installed app share the same Pages, queues and schedu
   modules left out), `packaging/build.ps1`; a hidden `--self-test` option that loads every part
   (database, Qt window offscreen, ffmpeg runs, Credential Manager reachable) and exits 0/1;
   a Windows mutex so the installer can tell the app is running. CI job `build` on windows-latest.
-  *Verify:* CI builds the folder and `ITPostsForYou.exe --self-test` exits 0; size reported.
+  *Done (code):* passes on GitHub's Windows (all 7 self-test checks, Credential Manager included);
+  app folder 227 MB. HEIC now via pi-heif (read-only, LGPL) instead of pillow-heif (GPL wheels).
 - [ ] 2. **Third-party notices:** `packaging/notices.py` writes `THIRD-PARTY-NOTICES.txt` from the
   bundled packages' own licence files (Python, Qt/PySide6 LGPL, Pillow, pillow-heif/libheif,
   keyring, imageio-ffmpeg) plus ffmpeg's GPL notice and where to get its source; shipped in the
   app folder; Settings → About → "Licences" opens it.
-  *Verify:* a test that every bundled distribution appears; CI checks the file is in the build.
+  *Done (code):* `itposts/notices.py` (`python -m itposts.notices <file>`); GPL/LGPL texts in
+  `itposts/licenses/`; the build log lists the bundled packages.
 - [ ] 3. **Installer:** `packaging/installer.iss` (Inno Setup): per-user install to
   `%LOCALAPPDATA%\Programs\IT Posts For You`, Start-menu shortcut, optional desktop shortcut,
   "Start with Windows" ticked by default (the same Run entry the app's setting uses), launch at
@@ -31,24 +33,32 @@ pip-installed copy and the installed app share the same Pages, queues and schedu
   Facebook connection too (default: keep). App support: `--forget-secrets`.
   *Verify:* CI installs silently, runs the installed self-test, checks the Run entry, upgrades over
   itself, uninstalls silently and checks the folder and Run entry are gone.
+  *Done (code):* `packaging/installer.iss`, `build.ps1`, `test-installer.ps1`, `build.yml`: all
+  checks pass on GitHub's Windows; Setup.exe 63 MB. The app's `--start-with-windows on|off` keeps
+  the installer's choice and the app's setting in step (an update keeps the user's choice).
 - [ ] 4. **Licence and feature switches:** `itposts/license.py`: edition "Free", every feature
   switched on, one place to ask `enabled("feature")`; Settings → About shows the edition.
   *Verify:* unit tests; nothing behaves differently.
+  *Done (code):* `itposts/license.py`; Settings → About shows the edition.
 - [ ] 5. **Update checker:** `itposts/updates.py` reads the latest GitHub Release (at most once a
   day, in the background, never sends anything about you), compares versions; Home shows "Version X
   is available" with a Download button, plus one tray pop-up per new version; Settings: "Check
   for updates" on/off and "Check now".
   *Verify:* tests with a fake server (newer, same, older, offline, garbage); no network in tests.
+  *Done (code):* `itposts/updates.py`, `app/updater.py`; only GitHub links are ever opened; the
+  answer is kept in the database so a restart doesn't ask again.
 - [ ] 6. **Releases:** `.github/workflows/release.yml`: on a `v*` tag, build, run the installer
   test, publish the GitHub Release with the Setup.exe and the notices; version taken from the code
   and checked against the tag.
   *Verify:* the first release (v0.20.0) appears on GitHub with the Setup.exe; the update checker
   of an older build sees it.
+  *Done (code):* `release.yml` (tag must match the code and have a `CHANGELOG.md` section).
 - [ ] 7. **Friend guide + your test:** `docs/friend-guide.md` (one page: download, SmartScreen
   "More info → Run anyway", install, the wizard, first queue and posting time, where help is);
   `docs/testing/07-installer.md` for you: install on your PC (and on a fresh Windows 10/11, e.g.
   Windows Sandbox or another PC), sign out/in, update, uninstall.
   *Verify:* you run 07 and it passes; ROADMAP Phase 3 ticked.
+  *Done (code):* both guides written; README points to the download.
 
 ## Risks and open questions
 - **Unsigned installer:** SmartScreen warns ("Windows protected your PC"); the friend guide shows

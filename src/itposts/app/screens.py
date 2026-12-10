@@ -5,7 +5,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QUrl, Signal
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -15,6 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from itposts import __version__, updates
 from itposts.app.activity import ActivityScreen
 from itposts.app.base import Screen, fit_rows, label, plain_list
 from itposts.app.context import AppContext
@@ -65,6 +67,18 @@ class HomeScreen(Screen):
         self.pause_button.clicked.connect(self._pause_clicked)
         row.addWidget(self.pause_button, 0, Qt.AlignmentFlag.AlignVCenter)
         self.layout_.addWidget(self.card)
+
+        self.update_card = QFrame()                 # "Version X is available", when it is
+        self.update_card.setObjectName("updateCard")
+        urow = QHBoxLayout(self.update_card)
+        urow.setContentsMargins(16, 10, 16, 10)
+        self.update_text = label("", "postText")
+        urow.addWidget(self.update_text, 1)
+        self.download_button = QPushButton("Download")
+        self.download_button.clicked.connect(self._download)
+        urow.addWidget(self.download_button, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.layout_.addWidget(self.update_card)
+        self.update_card.setVisible(False)
 
         self.layout_.addWidget(label("Coming up", "section"))
         self.coming = plain_list(self.COMING)
@@ -128,6 +142,23 @@ class HomeScreen(Screen):
         self.alerts.setVisible(has)
         self.alerts_empty.setVisible(not has)
         self.seen_button.setVisible(has)
+        self.show_update()
+
+    def show_update(self) -> None:
+        release = updates.known(self.store)
+        self.update_card.setVisible(release is not None)
+        if release is not None:
+            self.update_text.setText(
+                f"<b>Version {release.version} is available</b> (you have {__version__}). Download it "
+                "and run it: it updates the app and keeps your content, schedule and settings.")
+
+    def _download(self) -> None:
+        release = updates.known(self.store)
+        if release is not None:
+            self.open_url(release.url)
+
+    def open_url(self, url: str) -> None:      # tests replace this
+        QDesktopServices.openUrl(QUrl(url))
 
     def next_step(self) -> str:
         """With nothing coming up: the next thing to set up, one step at a time."""

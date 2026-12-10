@@ -58,6 +58,8 @@ QLabel#pageStatus[health="unknown"] { color: #6b7480; }
 QLabel#pageNotes { color: #3d4652; font-size: 13px; }
 QLabel#wizardNote { color: #3d4652; font-size: 13px; padding-top: 4px; }
 QFrame#postCard { background: white; border: 1px solid #dde3ea; border-radius: 8px; }
+QFrame#updateCard { background: #e8f1fe; border: 1px solid #b9d3f7; border-left: 6px solid #1877f2;
+                    border-radius: 8px; }
 QLabel#postTitle { font-size: 15px; font-weight: 600; }
 QLabel#postText { font-size: 14px; color: #1f2a3a; }
 QListWidget#queueList, QListWidget#itemList, QListWidget#usedList { background: white;
@@ -162,6 +164,13 @@ class MainWindow(QMainWindow):
                           QMessageBox.StandardButton.Close, self)
         box.setTextFormat(Qt.TextFormat.RichText)
         box.exec()
+
+    # updates --------------------------------------------------------------------
+    def attach_updates(self, watcher) -> None:
+        settings = self.screens["Settings"]
+        watcher.changed.connect(self.screens["Home"].show_update)
+        watcher.result.connect(settings.show_update_result)
+        settings.update_check_requested.connect(lambda: watcher.maybe_check(force=True))
 
     # setup wizard ---------------------------------------------------------------
     def open_wizard(self) -> None:

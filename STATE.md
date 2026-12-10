@@ -53,7 +53,13 @@
 - **Phase 2 done:** the owner ran the walkthrough start to finish and it passed. ROADMAP Phase 2 ticked.
 - **Current work:** Phase 3 (installer and updates), 7 tasks in PLANNING.md; the owner asked to plan
   and build it in one go, then test once at the end.
-- **Next step:** Phase 3 task 1 (frozen app).
+- **Last done (Phase 3, code):** built app + self-test, licence notices, per-user installer
+  (tested on GitHub's Windows: install, update while running, uninstall), edition/feature switches,
+  update checker, release workflow, friend guide, owner's test `docs/testing/07-installer.md`.
+  Version 0.20.0, first GitHub Release.
+- **Waiting on owner:** running `docs/testing/07-installer.md` on their PC. When it passes: tick
+  Phase 3 tasks and ROADMAP Phase 3.
+- **Next step:** the owner's installer test; then Phase 4 (friend beta).
 - **Owner reminder:** an old daily 17:45 photo test slot (queue 'Test') was still on; told them to remove it.
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at

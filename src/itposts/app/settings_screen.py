@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from itposts import APP_NAME, __version__, paths, startup
+from itposts import APP_NAME, __version__, license, paths, startup
 from itposts.app.activity import open_folder
 from itposts.app.background import run_in_background
 from itposts.app.base import Screen, label
@@ -66,6 +66,7 @@ class SettingsScreen(Screen):
     subtitle = "How quote cards look, starting with Windows, and pop-ups. Changes are saved at once."
 
     shortcuts_requested = Signal()     # "Keyboard shortcuts": the window shows the list
+    update_check_requested = Signal()  # "Check now": the window asks the update watcher
 
     def __init__(self, store, ctx: AppContext | None = None, parent: QWidget | None = None):
         super().__init__(store, ctx, parent)
@@ -123,11 +124,23 @@ class SettingsScreen(Screen):
         rbox.addWidget(self.notify_on_post)
         rbox.addWidget(label("Problems (a failed post, an empty queue, a Page to reconnect) always get "
                              "a pop-up.", "hint"))
+        urow = QHBoxLayout()
+        self.check_updates = QCheckBox("Tell me when a new version is out (checks once a day)")
+        self.check_updates.setChecked(s.check_for_updates)
+        urow.addWidget(self.check_updates, 1)
+        self.check_now_button = QPushButton("Check now")
+        self.check_now_button.clicked.connect(self._check_now)
+        urow.addWidget(self.check_now_button)
+        rbox.addLayout(urow)
+        self.update_note = label("", "hint")
+        self.update_note.setVisible(False)
+        rbox.addWidget(self.update_note)
         self.layout_.addWidget(running)
 
         about = QGroupBox("About")
         abox = QHBoxLayout(about)
-        abox.addWidget(QLabel(f"{APP_NAME} {__version__}"), 1)
+        self.version_label = QLabel(f"{APP_NAME} {__version__}\n{license.current().description}")
+        abox.addWidget(self.version_label, 1)
         self.licences_button = QPushButton("Licences")
         self.licences_button.setToolTip("The software this app is built with, and its licences")
         self.licences_button.clicked.connect(lambda: self.open_file(notices_file()))
@@ -150,6 +163,7 @@ class SettingsScreen(Screen):
             box.textChanged.connect(self._brand_changed)
         self.start_with_windows.toggled.connect(self._start_toggled)
         self.notify_on_post.toggled.connect(lambda on: self._save(notify_on_post=on))
+        self.check_updates.toggled.connect(lambda on: self._save(check_for_updates=on))
         self.backgrounds_button.clicked.connect(lambda: self.open_folder(paths.backgrounds_dir()))
         self.data_button.clicked.connect(lambda: self.open_folder(paths.app_dir()))
         self.refresh()
@@ -160,6 +174,16 @@ class SettingsScreen(Screen):
         if not self._drawn:                       # drawn when first looked at, not at start-up
             self._drawn = True
             self.render_preview()
+
+    def _check_now(self) -> None:
+        self.check_now_button.setEnabled(False)
+        self.show_update_result("Checking…")
+        self.update_check_requested.emit()
+
+    def show_update_result(self, text: str) -> None:
+        self.update_note.setText(text)
+        self.update_note.setVisible(True)
+        self.check_now_button.setEnabled(text != "Checking…")
 
     def open_file(self, path) -> None:        # tests replace this
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))

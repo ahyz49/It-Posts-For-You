@@ -1,0 +1,49 @@
+name: Release
+
+# Push a tag like v0.20.0 (matching itposts.__version__) to publish the Setup.exe on the
+# repository's Releases page, where the app's update checker and the friend guide point.
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag matches the app's version
+        run: |
+          code=$(python3 -c "import sys; sys.path.insert(0, 'src'); import itposts; print(itposts.__version__)")
+          test "v$code" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME but the code says $code"; exit 1; }
+          grep -q "^## $code" CHANGELOG.md || { echo "CHANGELOG.md has no '## $code' section"; exit 1; }
+
+  build:
+    needs: version
+    uses: ./.github/workflows/build.yml
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: out
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="## $version" '$0 ~ "^## " {on = (index($0, v) == 1)} on' CHANGELOG.md | tail -n +2 > notes.md
+          cat >> notes.md <<'NOTES'
+
+          **Install or update:** download `ITPostsForYou-Setup-*.exe` below and run it. Windows may say
+          "Windows protected your PC": click **More info**, then **Run anyway** (the app isn't signed yet).
+          An update keeps your content, posting times and settings. New here? Read the
+          [setup guide](https://github.com/ahyz49/It-Posts-For-You/blob/main/docs/friend-guide.md).
+          NOTES
+          gh release create "$GITHUB_REF_NAME" out/dist/ITPostsForYou-Setup-*.exe out/build/THIRD-PARTY-NOTICES.txt \
+            --title "IT Posts For You $version" --notes-file notes.md

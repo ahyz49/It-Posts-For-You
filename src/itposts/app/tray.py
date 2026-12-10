@@ -84,6 +84,14 @@ class Tray(QObject):
                 else QSystemTrayIcon.MessageIcon.Information)
         self.icon.showMessage(f"{APP_NAME}: {event.title}", event.message, icon, 10_000)
 
+    @Slot(object)
+    def show_update(self, release) -> None:
+        if self.available:
+            self.icon.showMessage(f"{APP_NAME}: a new version is out",
+                                  f"Version {release.version} is available. Open the app and click "
+                                  "Download on the Home screen.",
+                                  QSystemTrayIcon.MessageIcon.Information, 15_000)
+
     @Slot(str, str)
     def _on_status(self, state: str, message: str) -> None:
         self.pause_action.setText("Resume posting" if state == PAUSED else "Pause posting")

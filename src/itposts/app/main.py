@@ -28,6 +28,7 @@ from itposts.app.single import (
     server_name,
 )
 from itposts.app.tray import Tray
+from itposts.app.updater import UpdateWatcher
 from itposts.app.window import MainWindow, app_icon
 from itposts.cli_plan import build_scheduler
 from itposts.db import open_db
@@ -127,6 +128,10 @@ def _run(app: QApplication, args: list[str]) -> int:
     app.setQuitOnLastWindowClosed(False)      # closing the window leaves posting running in the tray
     tray = Tray(window, engine, quit_app=app.quit)
     single.quit_requested.connect(tray.quit)            # the installer is updating or removing the app
+    watcher = UpdateWatcher(store, parent=app)
+    window.attach_updates(watcher)
+    watcher.announce.connect(tray.show_update)
+    watcher.start()
     engine.start()
     startup.sync(paths.Settings.load().start_with_windows)   # keeps the sign-in entry up to date
     if startup.BACKGROUND in args and tray.available and store.list_pages():

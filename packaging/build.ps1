@@ -12,6 +12,8 @@ New-Item -ItemType Directory -Force build | Out-Null
 
 python -m itposts.notices build\THIRD-PARTY-NOTICES.txt
 if ($LASTEXITCODE -ne 0) { throw "notices failed" }
+Write-Host "Bundled packages:"
+python -c "from itposts import notices; print('\n'.join('  ' + d.metadata['Name'] + ' ' + d.version for d in notices.bundled()))"
 python -m PyInstaller packaging\itposts.spec --noconfirm --clean
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 

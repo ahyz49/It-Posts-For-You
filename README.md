@@ -40,5 +40,5 @@ powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 ```
 
 To publish a release: set `__version__` in `src/itposts/__init__.py`, add its section to
-`CHANGELOG.md`, push, then push the tag `v<version>`. `.github/workflows/release.yml` builds,
-tests and publishes it.
+`CHANGELOG.md`, push, then push the tag `v<version>`, or run the Release workflow on main from
+the Actions tab (it makes the tag). `.github/workflows/release.yml` builds, tests and publishes it.

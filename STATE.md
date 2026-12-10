@@ -56,8 +56,9 @@
 - **Last done (Phase 3, code):** built app + self-test, licence notices, per-user installer
   (tested on GitHub's Windows: install, update while running, uninstall), edition/feature switches,
   update checker, release workflow, friend guide, owner's test `docs/testing/07-installer.md`.
-  Version 0.20.0, first GitHub Release.
-- **Waiting on owner:** running `docs/testing/07-installer.md` on their PC. When it passes: tick
+  Version 0.20.0. This session can't push tags (the git proxy refuses them), so the release
+  workflow also has a "Run workflow" button on main that makes the tag itself.
+- **Waiting on owner:** publishing 0.20.0 (Actions → Release → Run workflow), then running `docs/testing/07-installer.md` on their PC. When it passes: tick
   Phase 3 tasks and ROADMAP Phase 3.
 - **Next step:** the owner's installer test; then Phase 4 (friend beta).
 - **Owner reminder:** an old daily 17:45 photo test slot (queue 'Test') was still on; told them to remove it.

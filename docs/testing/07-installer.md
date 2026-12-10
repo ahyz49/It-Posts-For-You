@@ -7,6 +7,12 @@ screenshot.
 
 > Before any screenshot: close or cover any Facebook or Graph API Explorer tab.
 
+## 0. Publish the release (once)
+
+- [ ] 0.1 On GitHub, open the repository's **Actions** tab → **Release** (left list) → **Run
+  workflow** → leave *Branch: main* → **Run workflow**. Wait about 15 minutes for the green tick.
+  (It builds and tests the installer on Windows, then publishes it with the tag `v0.20.0`.)
+
 ## 1. Download
 
 - [ ] 1.1 Quit your current copy: right-click its tray icon → **Quit (stops posting)**.

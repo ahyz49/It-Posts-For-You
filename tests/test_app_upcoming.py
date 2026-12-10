@@ -6,6 +6,7 @@ import pytest
 from PySide6.QtWidgets import QLabel
 
 from itposts import db
+from itposts.app.base import empty_hint
 from itposts.app.context import AppContext
 from itposts.app.engine import PAUSED_KEY
 from itposts.app.upcoming import UpcomingScreen, day_title, facebook_url
@@ -85,8 +86,8 @@ def test_nothing_planned(tmp_path, qtbot):
     try:
         s = UpcomingScreen(store)
         qtbot.addWidget(s)
-        assert "Nothing planned" in s.plan.topLevelItem(0).text(0)
-        assert "Nothing posted yet" in s.recent.topLevelItem(0).text(0)
+        assert "Nothing planned" in empty_hint(s.plan) and s.plan.topLevelItemCount() == 0
+        assert "Nothing posted yet" in empty_hint(s.recent)
     finally:
         store.close()
 

@@ -7,6 +7,7 @@ import pytest
 
 from itposts import paths, startup
 from itposts.app.activity import ActivityScreen, unseen_count
+from itposts.app.base import empty_hint
 from itposts.app.settings_screen import SettingsScreen
 from itposts.app.window import MainWindow
 from itposts.db import open_db
@@ -67,9 +68,9 @@ def test_mark_all_seen(store, qtbot):
 def test_empty_activity_and_log_folder(store, qtbot):
     s = ActivityScreen(store)
     qtbot.addWidget(s)
-    assert s.hint.text() == "Nothing here yet."
+    assert empty_hint(s.list).startswith("Nothing has happened yet.") and s.hint.text() == ""
     s.filter.setCurrentText("Needs me")
-    assert s.hint.text() == "Nothing of this kind."
+    assert empty_hint(s.list) == "Nothing needs you right now."
     opened = []
     s.open_folder = opened.append
     s.log_button.click()

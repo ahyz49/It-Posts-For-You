@@ -35,11 +35,13 @@ from PySide6.QtWidgets import (
 )
 
 from itposts.app.background import run_in_background
-from itposts.app.base import Screen, label
+from itposts.app.base import Screen, label, set_empty_hint, tab_order
 from itposts.app.context import AppContext
+from itposts.app.errors import plain_error
+from itposts.app.keys import bind
 from itposts.app.library_screen import FILE_FILTER, NAMES, counts_text, describe
 from itposts.db import COMPATIBLE, WEEKDAYS, ItemKind, PostType, Slot
-from itposts.library import LibraryError, copy_in, forget_file, kind_of
+from itposts.library import copy_in, forget_file, kind_of
 from itposts.log import get_logger
 from itposts.preview import LABELS
 
@@ -424,7 +426,7 @@ def save_slot(screen: Screen, values: dict, slot_id: int | None) -> int | None:
         else:
             screen.store.update_slot(slot_id, *args, name=values["name"])
     except ValueError as e:
-        screen.tell("Posting time", str(e))
+        screen.tell("Posting time", plain_error(e))
         return None
     log.info("weekly slot %s saved: %s %s %s", slot_id, values["weekdays"], values["time"],
              values["post_type"])
@@ -532,6 +534,20 @@ class ScheduleScreen(Screen):
         self.cancel_fixed_button.clicked.connect(self.cancel_fixed)
         self.fixed.cellDoubleClicked.connect(lambda *_: self.edit_fixed())
         self.fixed.itemSelectionChanged.connect(self._update_buttons)
+        set_empty_hint(self.slots, "No weekly posting times yet.\nClick “Add…” above to make one: for "
+                                   "example a photo every weekday at 09:00.")
+        set_empty_hint(self.fixed, "No one-off posts planned.\nClick “Add…” above to post something "
+                                   "once, on a date and time you choose.")
+        tab_order(self.slots, self.add_slot_button, self.edit_slot_button, self.toggle_slot_button,
+                  self.delete_slot_button, self.fixed, self.add_fixed_button, self.edit_fixed_button,
+                  self.cancel_fixed_button)
+        bind(self, "Ctrl+N", self.add_slot_button)
+        bind(self, "Ctrl+Shift+N", self.add_fixed_button)
+        for key in ("Return", "Enter"):
+            bind(self.slots, key, self.edit_slot_button, only_when_focused=True)
+            bind(self.fixed, key, self.edit_fixed_button, only_when_focused=True)
+        bind(self.slots, "Delete", self.delete_slot_button, only_when_focused=True)
+        bind(self.fixed, "Delete", self.cancel_fixed_button, only_when_focused=True)
         self.refresh()
 
     # dialogs (tests replace these) -------------------------------------------------
@@ -584,7 +600,7 @@ class ScheduleScreen(Screen):
                 self.slots.selectRow(r)
         self.slots.blockSignals(False)
         self.slot_hint.setText(
-            "No weekly posting times yet. Click “Add…” to make one." if not self.slots.rowCount()
+            "" if not self.slots.rowCount()
             else "Tick or untick “On” to pause a time without deleting it. “Waiting” is how many items "
                  "in its queue that post type can use.")
 
@@ -707,15 +723,14 @@ class ScheduleScreen(Screen):
 
     def _copy_failed(self, error: BaseException) -> None:
         self.adding -= 1
-        msg = str(error) if isinstance(error, LibraryError) else f"{error}"
-        self.status.setText(f"Couldn't add the file: {msg}")
+        self.status.setText(f"Couldn't add the file. {plain_error(error)}")
 
     def _save_fixed(self, values: dict, item_id: int) -> None:
         try:
             fid = self.store.add_fixed_post(item_id, values["post_type"], values["run_at"],
                                             values["page_ids"])
         except ValueError as e:
-            self.tell("One-off post", str(e))
+            self.tell("One-off post", plain_error(e))
             item = self.store.get_item(item_id)
             if item is not None and item.queue_id is None and not self.store.item_busy(item_id):
                 self.store.delete_item(item_id)                 # made just for this post

@@ -9,7 +9,7 @@ import io
 from dataclasses import replace
 
 import shiboken6
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -28,6 +28,7 @@ from itposts.app.activity import open_folder
 from itposts.app.background import run_in_background
 from itposts.app.base import Screen, label
 from itposts.app.context import AppContext
+from itposts.app.errors import plain_error
 from itposts.cards import Brand, quote_seed, render_quote
 from itposts.cli_plan import backgrounds
 from itposts.log import get_logger
@@ -51,6 +52,8 @@ def card_image(brand: Brand) -> QImage:
 class SettingsScreen(Screen):
     title = "Settings"
     subtitle = "How quote cards look, starting with Windows, and pop-ups. Changes are saved at once."
+
+    shortcuts_requested = Signal()     # "Keyboard shortcuts": the window shows the list
 
     def __init__(self, store, ctx: AppContext | None = None, parent: QWidget | None = None):
         super().__init__(store, ctx, parent)
@@ -113,6 +116,10 @@ class SettingsScreen(Screen):
         about = QGroupBox("About")
         abox = QHBoxLayout(about)
         abox.addWidget(QLabel(f"{APP_NAME} {__version__}"), 1)
+        self.shortcuts_button = QPushButton("Keyboard shortcuts")
+        self.shortcuts_button.setToolTip("F1")
+        self.shortcuts_button.clicked.connect(self.shortcuts_requested.emit)
+        abox.addWidget(self.shortcuts_button)
         self.data_button = QPushButton("Open data folder")
         self.data_button.setToolTip(str(paths.app_dir()))
         abox.addWidget(self.data_button)
@@ -170,7 +177,7 @@ class SettingsScreen(Screen):
         try:
             startup.set_enabled(on)
         except OSError as e:
-            self.tell("Start with Windows", f"Windows didn't allow the change: {e}")
+            self.tell("Start with Windows", f"Windows didn't allow the change. {plain_error(e)}")
             self.refresh()
             return
         self._save(start_with_windows=on)
@@ -196,4 +203,4 @@ class SettingsScreen(Screen):
             return
         self.rendering -= 1
         if gen == self._gen:
-            self.preview_note.setText(f"Couldn't draw the preview: {e}")
+            self.preview_note.setText(f"Couldn't draw the preview. {plain_error(e)}")

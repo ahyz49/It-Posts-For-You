@@ -69,7 +69,7 @@ def test_a_problem_is_shown_in_the_window(qtbot, tmp_path):
     d = dialog(qtbot, item("image", tmp_path / "gone.jpg"))
     wait(qtbot, d)
     assert d.preview is None and "missing" in d.error_text
-    assert d.error.text().startswith("Can't show this as a Photo post:")
+    assert d.error.text().startswith("Can't show this as a Photo post. The file is missing")
     assert d.picture.pixmap().isNull()
 
 

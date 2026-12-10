@@ -1,6 +1,6 @@
 # State
 
-- **Date:** 2026-12-09
+- **Date:** 2026-12-10
 - **Current phase:** Phase 2 (desktop app), 10 tasks in PLANNING.md; task 1 done
 - **Last done (task 4):** Facebook connection (built on Graph API v26.0, moved to v27.0 in task 5; v21.0 is removed on 2027-01-21):
   connect flow, health check, `itposts connect / pages / check`. The owner's real-Page test passed on
@@ -47,7 +47,12 @@
   recent posts with Facebook links). v0.15.0. Owner's test passed.
 - **Last done (Phase 2 task 9):** Activity + Settings screens, start with Windows (Run entry,
   `--background`), pop-up for every post. v0.16.0. Owner's test passed.
-- **Next step:** Phase 2 task 10 (polish and walkthrough), when the owner says go.
+- **Last done (Phase 2 task 10, code):** polish (plain-language errors, crash catcher, keyboard
+  shortcuts with F1 list, empty-list hints, Tab order) and the walkthrough guide
+  `docs/testing/06-desktop-app.md`. v0.17.0.
+- **Waiting on owner:** running the walkthrough start to finish on Windows. When it passes: tick
+  task 10 and ROADMAP Phase 2.
+- **Next step:** the owner's walkthrough; then Phase 3 (installer) planning, when the owner says go.
 - **Owner reminder:** an old daily 17:45 photo test slot (queue 'Test') was still on; told them to remove it.
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at

@@ -98,6 +98,14 @@ how they look is checked by you with screenshots.
   keyboard shortcuts, sensible tab order; a full walkthrough guide
   (`docs/testing/06-desktop-app.md`) that you run start to finish.
   *Verify:* your walkthrough passes; ROADMAP Phase 2 ticked.
+  *Done (code, v0.17.0):* `app/errors.py` (every problem in plain words, secrets blanked; a crash
+  catcher that writes the full details to the log, plus hard crashes to `logs/crash.log`, and shows
+  a short message with "Open log folder"; a failed start says so instead of vanishing),
+  `app/keys.py` (one list of shortcuts, shown with F1 and in Settings: Ctrl+1–7 screens, F5, Ctrl+W,
+  Ctrl+Q with a question first, and per-screen keys such as Ctrl+N, Enter, Space, Delete, Ctrl+Z;
+  Delete only acts in the list that has the keyboard), hints inside every empty list and table,
+  Home names the next setup step, Tab goes from each list to its buttons. Walkthrough:
+  `docs/testing/06-desktop-app.md`.
 
 ## Risks and open questions
 - **Two threads, one database:** the window and the scheduler use separate SQLite connections in

@@ -23,8 +23,9 @@ from PySide6.QtWidgets import (
 )
 
 from itposts import paths
-from itposts.app.base import Screen, label
+from itposts.app.base import Screen, label, set_empty_hint
 from itposts.app.context import AppContext
+from itposts.app.keys import bind
 from itposts.events import ATTENTION, TITLES, EventKind
 
 SHOWN = 300
@@ -33,6 +34,12 @@ FILTERS = {
     "Needs me": sorted(ATTENTION),
     "Posts": [EventKind.POSTED],
     "Problems and retries": [EventKind.FAILED, EventKind.RETRYING, EventKind.RECONNECT, EventKind.LIMIT],
+}
+EMPTY = {
+    "Everything": "Nothing has happened yet.\nPosts, problems and reminders show here as they happen.",
+    "Needs me": "Nothing needs you right now.",
+    "Posts": "Nothing posted yet.",
+    "Problems and retries": "No problems.",
 }
 
 
@@ -80,6 +87,7 @@ class ActivityScreen(Screen):
         self.filter.currentTextChanged.connect(lambda _t: self.refresh())
         self.seen_button.clicked.connect(self.mark_seen)
         self.log_button.clicked.connect(lambda: self.open_folder(paths.log_dir()))
+        bind(self, "Ctrl+M", self.seen_button)
         self.refresh()
 
     def open_folder(self, path: Path) -> None:      # tests replace this
@@ -104,10 +112,8 @@ class ActivityScreen(Screen):
             self.list.addTopLevelItem(row)
         unseen = unseen_count(self.store)
         self.seen_button.setEnabled(unseen > 0)
-        if not rows:
-            self.hint.setText("Nothing here yet." if kinds is None else "Nothing of this kind.")
-        else:
-            self.hint.setText(f"{unseen} new thing(s) need you: shown in bold." if unseen else "")
+        set_empty_hint(self.list, EMPTY[self.filter.currentText()])
+        self.hint.setText(f"{unseen} new thing(s) need you: shown in bold." if rows and unseen else "")
 
     def mark_seen(self) -> None:
         self.store.mark_events_seen()

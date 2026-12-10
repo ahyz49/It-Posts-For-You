@@ -2,8 +2,17 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QInputDialog, QLabel, QListWidget, QMessageBox, QVBoxLayout, QWidget
+from PySide6.QtCore import QEvent, QObject, QRect, Qt
+from PySide6.QtGui import QColor, QPainter
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QInputDialog,
+    QLabel,
+    QListWidget,
+    QMessageBox,
+    QVBoxLayout,
+    QWidget,
+)
 
 from itposts.app.context import AppContext
 
@@ -85,3 +94,44 @@ def fit_rows(lst: QListWidget) -> None:
     rows = min(lst.count(), lst.property("max_rows"))
     height = sum(lst.sizeHintForRow(i) for i in range(rows)) + 2 * lst.frameWidth() + 8
     lst.setFixedHeight(max(height, 30))
+
+
+class _EmptyHint(QObject):
+    """Paints a grey hint inside an empty list or table (for example "No queues yet: …")."""
+
+    def __init__(self, view: QAbstractItemView):
+        super().__init__(view)
+        self.view = view
+        self.text = ""
+        view.viewport().installEventFilter(self)
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802 - Qt's name
+        if event.type() == QEvent.Type.Paint and self.text and self.view.model().rowCount() == 0:
+            painter = QPainter(obj)
+            painter.setPen(QColor("#8a94a3"))
+            area = QRect(obj.rect()).adjusted(18, 18, -18, -18)
+            painter.drawText(area, int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop
+                                       | Qt.TextFlag.TextWordWrap), self.text)
+            painter.end()
+        return False
+
+
+def set_empty_hint(view: QAbstractItemView, text: str) -> None:
+    """What an empty list or table says (and what to do about it). Kept until changed."""
+    hint = view.findChild(_EmptyHint)
+    if hint is None:
+        hint = _EmptyHint(view)
+    hint.text = text
+    view.viewport().update()
+
+
+def empty_hint(view: QAbstractItemView) -> str:
+    """The hint shown while ``view`` has no rows ("" when there are rows or no hint)."""
+    hint = view.findChild(_EmptyHint)
+    return hint.text if hint is not None and view.model().rowCount() == 0 else ""
+
+
+def tab_order(*widgets: QWidget) -> None:
+    """Tab moves through ``widgets`` in this order (lists before the buttons that act on them)."""
+    for a, b in zip(widgets, widgets[1:], strict=False):
+        QWidget.setTabOrder(a, b)

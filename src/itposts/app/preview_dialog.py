@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 from itposts import paths
 from itposts.app.background import run_in_background
 from itposts.app.base import label
+from itposts.app.errors import plain_error
 from itposts.cli_plan import prepare_options
 from itposts.db import Item, PostType
 from itposts.log import get_logger
@@ -187,7 +188,7 @@ class PreviewDialog(QDialog):
             return
         self.busy.setVisible(False)
         self.preview = None
-        self.error_text = str(e)
+        self.error_text = plain_error(e)
         self.picture.clear()
         self.video_title.setVisible(False)
         self.text.setVisible(False)
@@ -195,7 +196,7 @@ class PreviewDialog(QDialog):
         self.facts_title.setVisible(False)
         self.changes.setText("")
         self.notes.setText("")
-        self.error.setText(f"Can't show this as a {LABELS[self.post_type]}: {e}")
+        self.error.setText(f"Can't show this as a {LABELS[self.post_type]}. {self.error_text}")
 
     def done(self, result: int) -> None:  # every way of closing ends here
         self._closed = True

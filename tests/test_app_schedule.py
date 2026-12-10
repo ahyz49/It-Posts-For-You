@@ -7,6 +7,7 @@ from media_factory import photo
 from PySide6.QtCore import QDate, Qt
 
 from itposts import db
+from itposts.app.base import empty_hint
 from itposts.app.context import AppContext
 from itposts.app.schedule import FixedDialog, ScheduleScreen, SlotDialog, days_text, empty_warning, kinds_text
 from itposts.db import ItemKind, PostType
@@ -94,7 +95,8 @@ def test_nothing_connected_yet(env):
 def test_add_edit_turn_off_and_delete_a_weekly_time(env):
     env.setup()
     s = env.screen()
-    assert s.note.isHidden() and "No weekly posting times yet" in s.slot_hint.text()
+    assert s.note.isHidden() and "No weekly posting times yet" in empty_hint(s.slots)
+    assert "No one-off posts planned" in empty_hint(s.fixed)
     env.answers = [slot_values(env, name="Morning")]
     s.add_slot_button.click()
     [slot] = env.store.list_slots()

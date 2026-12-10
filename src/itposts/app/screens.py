@@ -1,5 +1,5 @@
-"""The screens behind the sidebar. Until their tasks are built they say what's coming.
-Bigger screens live in their own modules (pages.py)."""
+"""The screens behind the sidebar, in sidebar order. Home lives here; the others have their own
+modules."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 from itposts.app.activity import ActivityScreen
 from itposts.app.base import Screen, fit_rows, label, plain_list
 from itposts.app.context import AppContext
+from itposts.app.keys import bind
 from itposts.app.library_screen import LibraryScreen
 from itposts.app.pages import PagesScreen
 from itposts.app.schedule import ScheduleScreen
@@ -84,6 +85,7 @@ class HomeScreen(Screen):
         self.layout_.addWidget(self.alerts_empty)
         self.layout_.addStretch(1)
         self.set_status("starting", "Starting…")
+        bind(self, "Ctrl+P", self.pause_button)
         self.refresh()
 
     # status -------------------------------------------------------------------
@@ -112,6 +114,7 @@ class HomeScreen(Screen):
                 item.setForeground(Qt.GlobalColor.darkRed)
             self.coming.addItem(item)
         fit_rows(self.coming)
+        self.coming_empty.setText(self.next_step())
         self.coming.setVisible(self.coming.count() > 0)
         self.coming_empty.setVisible(self.coming.count() == 0)
 
@@ -125,6 +128,16 @@ class HomeScreen(Screen):
         self.alerts.setVisible(has)
         self.alerts_empty.setVisible(not has)
         self.seen_button.setVisible(has)
+
+    def next_step(self) -> str:
+        """With nothing coming up: the next thing to set up, one step at a time."""
+        if not self.store.list_pages():
+            return "Nothing planned yet. First connect your Facebook Page: Pages → Add Pages."
+        if not self.store.list_queues():
+            return ("Nothing planned yet. Next, make a queue in the Library and add photos, videos, "
+                    "texts or quotes to it.")
+        return ("Nothing planned yet. Add weekly posting times (or a one-off post) on the Schedule "
+                "screen.")
 
     def mark_seen(self) -> None:
         self.store.mark_events_seen()

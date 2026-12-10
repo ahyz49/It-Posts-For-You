@@ -23,11 +23,11 @@ from PySide6.QtWidgets import (
 from itposts.app import wizard_text as text
 from itposts.app.background import run_in_background
 from itposts.app.context import AppContext
+from itposts.app.errors import plain_error
 from itposts.app.health import PROBLEM, WARNING, check_and_save, load_health
 from itposts.db import Store
-from itposts.facebook.connect import ConnectError, PageInfo, exchange_token, finish_connect, list_pages
-from itposts.facebook.graph import GraphError
-from itposts.log import get_logger, redact, register_secret
+from itposts.facebook.connect import PageInfo, exchange_token, finish_connect, list_pages
+from itposts.log import get_logger, register_secret
 from itposts.secret_input import clean, is_app_secret, is_user_token
 
 log = get_logger()
@@ -202,13 +202,7 @@ class TokenPage(QWizardPage):
 
     def _failed(self, error: BaseException) -> None:
         self.busy = False
-        if isinstance(error, ConnectError):
-            msg = str(error)
-        elif isinstance(error, GraphError):
-            msg = error.friendly()
-        else:
-            msg = f"Something went wrong: {error}"
-        self.status.setText("✖ " + redact(msg))
+        self.status.setText("✖ " + plain_error(error))
         self.completeChanged.emit()
 
 
@@ -261,9 +255,9 @@ class PickPage(QWizardPage):
         details: DetailsPage = self.w.page(DETAILS)
         try:
             finish_connect(self.w.store, self.w.ctx.vault, details.secret_value(), self.chosen())
-        except (ConnectError, Exception) as e:  # noqa: BLE001 - shown to the user, e.g. no Credential Manager
+        except Exception as e:  # noqa: BLE001 - shown to the user, e.g. no Credential Manager
             log.exception("saving the connection failed")
-            self.status.setText("✖ " + redact(str(e)))
+            self.status.setText("✖ " + plain_error(e))
             return False
         settings = self.w.settings
         settings.fb_app_id = details.app_id_value()
@@ -314,8 +308,8 @@ class DonePage(QWizardPage):
 
     def _failed(self, error: BaseException) -> None:
         self.checking = False
-        self.result.setText("<p>Your Pages are connected, but the check didn't finish "
-                            f"({escape(redact(str(error)))}). The Pages screen can check again later.</p>")
+        self.result.setText("<p>Your Pages are connected, but the check didn't finish. "
+                            f"{escape(plain_error(error))} The Pages screen can check again later.</p>")
 
 
 class SetupWizard(QWizard):

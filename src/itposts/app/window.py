@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QMessageBox,
     QStackedWidget,
     QWidget,
 )
@@ -20,6 +21,7 @@ from PySide6.QtWidgets import (
 from itposts import APP_NAME, __version__, paths
 from itposts.app.activity import unseen_count
 from itposts.app.context import AppContext
+from itposts.app.keys import bind, shortcuts_html
 from itposts.app.screens import SCREENS, STATUS_TITLES, Screen
 from itposts.app.wizard import SetupWizard
 
@@ -77,6 +79,7 @@ def app_icon() -> QIcon:
 class MainWindow(QMainWindow):
     hidden_to_tray = Signal()   # the close button was used while a tray icon keeps the app running
     closing = Signal()          # the window really closes (no tray): the app should quit
+    quit_requested = Signal()   # Ctrl+Q: quit the whole app (the tray stops posting first)
 
     def __init__(self, store, settings_file: Path | None = None, ctx: AppContext | None = None):
         super().__init__()
@@ -104,6 +107,8 @@ class MainWindow(QMainWindow):
         self.screens["Pages"].wizard_requested.connect(self.open_wizard)
         self.screens["Activity"].seen_changed.connect(self.update_badge)
         self.screens["Home"].seen_changed.connect(self.update_badge)
+        self.screens["Settings"].shortcuts_requested.connect(self.show_shortcuts)
+        self._keys()
 
         body = QWidget()
         row = QHBoxLayout(body)
@@ -123,6 +128,40 @@ class MainWindow(QMainWindow):
         self._minute.timeout.connect(self._refresh_current)
         self._minute.start()
         self.update_badge()
+
+    def _keys(self) -> None:
+        for n, (name, _cls) in enumerate(SCREENS, 1):
+            bind(self, f"Ctrl+{n}", lambda name=name: self.go_and_focus(name))
+        bind(self, "F5", lambda: self._refresh_current())
+        bind(self, "F1", lambda: self.show_shortcuts())
+        bind(self, "Ctrl+W", lambda: self.close())
+        bind(self, "Ctrl+Q", lambda: self.ask_quit())
+
+    def ask_quit(self) -> None:
+        if self.confirm("Quit", f"Quit {APP_NAME}? Nothing is posted until you start it again."):
+            self.quit_requested.emit()
+
+    def confirm(self, title: str, text: str) -> bool:     # tests replace this
+        answer = QMessageBox.question(self, title, text, QMessageBox.StandardButton.Yes
+                                      | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+        return answer == QMessageBox.StandardButton.Yes
+
+    def go_and_focus(self, name: str) -> None:
+        """Ctrl+number: show the screen with the keyboard on its first box or list."""
+        self.go(name)
+        screen = self.screens[name]
+        target = screen.nextInFocusChain()
+        while target is not screen and not (screen.isAncestorOf(target) and target.isVisible()
+                                            and target.isEnabled()
+                                            and target.focusPolicy() & Qt.FocusPolicy.TabFocus):
+            target = target.nextInFocusChain()
+        (target if target is not screen else self.sidebar).setFocus(Qt.FocusReason.ShortcutFocusReason)
+
+    def show_shortcuts(self) -> None:
+        box = QMessageBox(QMessageBox.Icon.NoIcon, f"{APP_NAME}: keyboard shortcuts", shortcuts_html(),
+                          QMessageBox.StandardButton.Close, self)
+        box.setTextFormat(Qt.TextFormat.RichText)
+        box.exec()
 
     # setup wizard ---------------------------------------------------------------
     def open_wizard(self) -> None:

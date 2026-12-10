@@ -23,10 +23,11 @@ from PySide6.QtWidgets import (
 from itposts.app.background import run_in_background
 from itposts.app.base import Screen, label
 from itposts.app.context import AppContext
+from itposts.app.errors import plain_error
 from itposts.app.health import OK, PROBLEM, WARNING, HealthRecord, check_and_save, load_health
+from itposts.app.keys import bind
 from itposts.db import Page
-from itposts.facebook.graph import GraphError
-from itposts.log import get_logger, redact
+from itposts.log import get_logger
 
 log = get_logger()
 
@@ -103,6 +104,7 @@ class PagesScreen(Screen):
         self.add_button.clicked.connect(self.reconnect)
         self.check_button = QPushButton("Check again")
         self.check_button.clicked.connect(self.check_now)
+        bind(self, "Ctrl+N", self.add_button)
         bar.addWidget(self.add_button)
         bar.addWidget(self.check_button)
         self.layout_.addLayout(bar)
@@ -172,8 +174,7 @@ class PagesScreen(Screen):
     def _check_failed(self, error: BaseException) -> None:
         self.checking = False
         self.refresh()
-        msg = error.friendly() if isinstance(error, GraphError) else str(error)
-        self.checked_label.setText(f"The check didn't finish: {redact(msg)}")
+        self.checked_label.setText(f"The check didn't finish. {plain_error(error)}")
 
     def set_enabled(self, page: Page, on: bool) -> None:
         self.store.set_page_enabled(page.id, on)

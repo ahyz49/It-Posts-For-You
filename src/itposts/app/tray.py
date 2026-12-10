@@ -50,6 +50,7 @@ class Tray(QObject):
         engine.finished.connect(self._engine_finished)
         window.hidden_to_tray.connect(self._hidden)
         window.closing.connect(self.quit)
+        window.quit_requested.connect(self.quit)
         window.close_to_tray = self.available
         self._on_status(engine.state, engine.message)
         if self.available:

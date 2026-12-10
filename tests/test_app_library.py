@@ -8,6 +8,7 @@ from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PySide6.QtGui import QDropEvent
 
 from itposts import db
+from itposts.app.base import empty_hint
 from itposts.app.context import AppContext
 from itposts.app.library_screen import ID, LibraryScreen, counts_text, describe
 from itposts.db import ItemKind, PostType
@@ -50,7 +51,7 @@ def env(tmp_path, qtbot):
 
 def test_no_queues_yet(env):
     s = env.screen()
-    assert "New queue" in s.hint.text()
+    assert "New queue" in empty_hint(s.queues)
     assert not s.add_files_button.isEnabled() and not s.delete_queue_button.isEnabled()
 
 

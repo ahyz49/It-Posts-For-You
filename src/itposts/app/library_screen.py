@@ -31,8 +31,10 @@ from PySide6.QtWidgets import (
 )
 
 from itposts.app.background import run_in_background
-from itposts.app.base import Screen, label
+from itposts.app.base import Screen, label, set_empty_hint, tab_order
 from itposts.app.context import AppContext
+from itposts.app.errors import plain_error
+from itposts.app.keys import bind
 from itposts.app.preview_dialog import PreviewDialog
 from itposts.db import COMPATIBLE, Item, ItemKind, PostType
 from itposts.library import MEDIA_SUFFIXES, LibraryError, copy_in, forget_file, is_media, kind_of
@@ -319,8 +321,31 @@ class LibraryScreen(Screen):
         split.addWidget(right)
         split.setSizes([300, 700])
         self.layout_.addWidget(split, 1)
+        set_empty_hint(self.queues, "No queues yet.\nClick “New queue” below: for example "
+                                    "“Motivation” or “Product photos”.")
+        set_empty_hint(self.used, "Nothing posted from this queue yet.")
+        tab_order(self.queues, self.new_queue_button, self.rename_button, self.delete_queue_button,
+                  self.items, self.up_button, self.down_button, self.edit_button, self.preview_button,
+                  self.delete_item_button, self.add_files_button, self.add_text_button,
+                  self.add_quote_button, self.used_toggle, self.delete_used_button, self.used)
+        self._keys()
         self._toggle_used(False)
         self.refresh()
+
+    def _keys(self) -> None:
+        bind(self, "Ctrl+N", self.new_queue_button)
+        bind(self, "Ctrl+O", self.add_files_button)
+        bind(self, "Ctrl+T", self.add_text_button)
+        bind(self, "Ctrl+Shift+T", self.add_quote_button)
+        for key in ("Return", "Enter", "F2"):
+            bind(self.items, key, self.edit_button, only_when_focused=True)
+        bind(self.queues, "F2", self.rename_button, only_when_focused=True)
+        bind(self.items, "Space", self.preview_button, only_when_focused=True)
+        bind(self.items, "Ctrl+Up", self.up_button, only_when_focused=True)
+        bind(self.items, "Ctrl+Down", self.down_button, only_when_focused=True)
+        bind(self.items, "Delete", self.delete_item_button, only_when_focused=True)
+        bind(self.used, "Delete", self.delete_used_button, only_when_focused=True)
+        bind(self.queues, "Delete", self.delete_queue_button, only_when_focused=True)
 
     # loading ------------------------------------------------------------------------
     def refresh(self) -> None:
@@ -363,8 +388,8 @@ class LibraryScreen(Screen):
             b.setEnabled(has_queue)
         if not has_queue:
             self.queue_title.setText("")
-            self.hint.setText("No queues yet. Click “New queue” on the left: for example "
-                              "“Motivation” or “Product photos”.")
+            self.hint.setText("")
+            set_empty_hint(self.items, "Make a queue first; then add photos, videos, texts and quotes here.")
             self._update_buttons()
             return
         self.queue_title.setText(self._queue_name())
@@ -376,8 +401,9 @@ class LibraryScreen(Screen):
             self.items.addItem(row)
             if item.id == select:
                 self.items.setCurrentItem(row)
-        self.hint.setText("Nothing waiting. Drag photos and videos here from File Explorer, or use the "
-                          "buttons above." if not waiting else
+        set_empty_hint(self.items, "Nothing waiting in this queue.\nDrag photos and videos here from "
+                                   "File Explorer, or use the buttons above.")
+        self.hint.setText("" if not waiting else
                           "Posted from the top. Drag to reorder, double-click to edit, or drop more "
                           "files here.")
         used = self.store.used_items(self.queue_id)
@@ -461,7 +487,7 @@ class LibraryScreen(Screen):
         try:
             self.store.rename_queue(self.queue_id, name)
         except ValueError as e:
-            self.tell("Rename queue", str(e))
+            self.tell("Rename queue", plain_error(e))
             return
         self.refresh()
 
@@ -513,7 +539,7 @@ class LibraryScreen(Screen):
                 try:
                     done.append(copy_in(f))
                 except (LibraryError, OSError) as e:
-                    problems.append(str(e) if isinstance(e, LibraryError) else f"{f.name}: {e.strerror or e}")
+                    problems.append(plain_error(e))
             return done, problems
 
         run_in_background(copy_all, lambda result: self._copied(queue_id, *result), self._copy_failed)
@@ -535,7 +561,7 @@ class LibraryScreen(Screen):
 
     def _copy_failed(self, error: BaseException) -> None:
         self.adding -= 1
-        self.status.setText(f"Couldn't add the files: {error}")
+        self.status.setText(f"Couldn't add the files. {plain_error(error)}")
 
     def add_written(self, kind: ItemKind) -> None:
         if self.queue_id is None:

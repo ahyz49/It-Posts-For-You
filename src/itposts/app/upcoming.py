@@ -21,9 +21,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from itposts.app.base import Screen, label
+from itposts.app.base import Screen, label, set_empty_hint, tab_order
 from itposts.app.context import AppContext
 from itposts.app.engine import PAUSED_KEY
+from itposts.app.keys import bind
 from itposts.app.library_screen import describe
 from itposts.app.preview_dialog import PreviewDialog
 from itposts.app.schedule import FixedDialog, SlotDialog, edit_fixed_post, edit_slot
@@ -114,6 +115,17 @@ class UpcomingScreen(Screen):
         self.preview_button.clicked.connect(self.preview)
         self.plan.itemSelectionChanged.connect(self._update_buttons)
         self.plan.itemDoubleClicked.connect(lambda *_: self.edit())
+        set_empty_hint(self.plan, "Nothing planned in the next 14 days.\nAdd weekly posting times or a "
+                                  "one-off post on the Schedule screen.")
+        set_empty_hint(self.recent, "Nothing posted yet. What was posted (with a link to it on Facebook) "
+                                    "and any problems show here.")
+        tab_order(self.plan, self.skip_button, self.undo_button, self.post_now_button, self.edit_button,
+                  self.preview_button, self.recent)
+        for key in ("Return", "Enter"):
+            bind(self.plan, key, self.edit_button, only_when_focused=True)
+        bind(self.plan, "Space", self.preview_button, only_when_focused=True)
+        bind(self.plan, "Delete", self.skip_button, only_when_focused=True)
+        bind(self, "Ctrl+Z", self.undo_button)
         self.refresh()
 
     # dialogs (tests replace these) -------------------------------------------------
@@ -198,12 +210,6 @@ class UpcomingScreen(Screen):
             days[at.date()].addChild(row)
             if key == keep:
                 row.setSelected(True)
-        if not rows:
-            empty = QTreeWidgetItem(["Nothing planned in the next 14 days. Add weekly posting times on the "
-                                     "Schedule screen."])
-            empty.setFlags(Qt.ItemFlag.NoItemFlags)
-            self.plan.addTopLevelItem(empty)
-            empty.setFirstColumnSpanned(True)
         self.plan.setRootIsDecorated(False)
         self._load_recent(now)
         self._update_buttons()
@@ -248,9 +254,6 @@ class UpcomingScreen(Screen):
                     row.setForeground(4, Qt.GlobalColor.red)
                 else:
                     self._recent_row([when, ptype, what, name, f"Skipped: {r['error'] or 'not posted'}"])
-        if not self.recent.topLevelItemCount():
-            row = self._recent_row(["Nothing posted yet."])
-            row.setFirstColumnSpanned(True)
 
     def _recent_row(self, cells: list[str]) -> QTreeWidgetItem:
         row = QTreeWidgetItem(cells)

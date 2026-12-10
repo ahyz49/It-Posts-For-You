@@ -82,7 +82,7 @@ how they look is checked by you with screenshots.
   link, failures with the reason, skips with why). `scheduler.py`: skip_occurrence, undo_skip,
   post_now (claims that occurrence with the item shown, in one locked transaction, so it can't
   post twice); the engine checks at once after Post now. Owner's test passed.
-- [ ] 9. **Activity + Settings:** Activity: the event log (filter "needs me"), unread badge on
+- [x] 9. **Activity + Settings:** Activity: the event log (filter "needs me"), unread badge on
   the sidebar, mark all seen, open the log folder. Settings: branding with a live quote-card
   preview, open the backgrounds folder, start with Windows (HKCU Run entry), notify on every
   post on/off, about + version.
@@ -92,7 +92,7 @@ how they look is checked by you with screenshots.
   `app/settings_screen.py` (branding saved as you type with a live card preview drawn in the
   background, backgrounds folder, start with Windows, pop-up for every post, about + data folder),
   `startup.py` (HKCU Run entry, kept up to date at each start; `--background` starts in the tray).
-  Waiting on your test.
+  Owner's test passed.
 - [ ] 10. **Polish and walkthrough:** plain-language error dialogs, empty-state hints on every
   screen ("No queues yet: add one"), a crash handler that logs and shows a friendly message,
   keyboard shortcuts, sensible tab order; a full walkthrough guide

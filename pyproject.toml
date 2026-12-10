@@ -12,7 +12,7 @@ dynamic = ["version"]
 dependencies = [
     "keyring>=25",
     "pillow>=11",
-    "pillow-heif>=0.18",
+    "pi-heif>=0.18",
     "imageio-ffmpeg>=0.5",
     "PySide6-Essentials>=6.7",
 ]
@@ -33,7 +33,7 @@ version = { attr = "itposts.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-itposts = ["app/assets/*"]
+itposts = ["app/assets/*", "licenses/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

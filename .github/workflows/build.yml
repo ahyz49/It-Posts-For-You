@@ -1,0 +1,40 @@
+name: Build installer
+
+# Builds ITPostsForYou-Setup-<version>.exe and proves it installs, updates and uninstalls.
+# Runs on every push to main, by hand, and from the release workflow.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install . pyinstaller
+      - name: Inno Setup
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build
+        run: powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+      - name: Test the installer
+        run: |
+          $setup = (Get-Item dist\ITPostsForYou-Setup-*.exe).FullName
+          powershell -ExecutionPolicy Bypass -File packaging\test-installer.ps1 -Setup $setup
+      - name: Logs
+        if: always()
+        run: Get-ChildItem build\*.log, build\*.txt -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.Name)"; Get-Content $_ -Tail 60 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: |
+            dist/ITPostsForYou-Setup-*.exe
+            build/THIRD-PARTY-NOTICES.txt
+          retention-days: 14

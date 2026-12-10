@@ -32,8 +32,8 @@ from itposts.log import get_logger
 
 log = get_logger()
 
-try:  # iPhone photos (HEIC). Optional so the rest still works if the wheel is missing.
-    from pillow_heif import register_heif_opener
+try:  # iPhone photos (HEIC). pi-heif: reading only, LGPL libraries (pillow-heif's wheels are GPL).
+    from pi_heif import register_heif_opener
 
     register_heif_opener()
 except ImportError:  # pragma: no cover

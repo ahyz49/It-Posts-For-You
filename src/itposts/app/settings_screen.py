@@ -6,11 +6,13 @@ Every change is saved at once to settings.json; nothing secret is kept there.
 from __future__ import annotations
 
 import io
+import sys
 from dataclasses import replace
+from pathlib import Path
 
 import shiboken6
-from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QImage, QPixmap
+from PySide6.QtCore import Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QImage, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QFormLayout,
@@ -47,6 +49,16 @@ def card_image(brand: Brand) -> QImage:
     img.convert("RGB").save(buf, "JPEG", quality=88)
     q = QImage.fromData(buf.getvalue())
     return q.scaledToHeight(PREVIEW_HEIGHT, Qt.TransformationMode.SmoothTransformation)
+
+
+def notices_file() -> Path:
+    """The installed app's THIRD-PARTY-NOTICES.txt; when run from Python, a fresh one is made."""
+    bundled = Path(getattr(sys, "_MEIPASS", "")) / "THIRD-PARTY-NOTICES.txt"
+    if getattr(sys, "frozen", False) and bundled.exists():
+        return bundled
+    from itposts import notices
+
+    return notices.write(paths.app_dir() / "THIRD-PARTY-NOTICES.txt")
 
 
 class SettingsScreen(Screen):
@@ -116,6 +128,10 @@ class SettingsScreen(Screen):
         about = QGroupBox("About")
         abox = QHBoxLayout(about)
         abox.addWidget(QLabel(f"{APP_NAME} {__version__}"), 1)
+        self.licences_button = QPushButton("Licences")
+        self.licences_button.setToolTip("The software this app is built with, and its licences")
+        self.licences_button.clicked.connect(lambda: self.open_file(notices_file()))
+        abox.addWidget(self.licences_button)
         self.shortcuts_button = QPushButton("Keyboard shortcuts")
         self.shortcuts_button.setToolTip("F1")
         self.shortcuts_button.clicked.connect(self.shortcuts_requested.emit)
@@ -144,6 +160,9 @@ class SettingsScreen(Screen):
         if not self._drawn:                       # drawn when first looked at, not at start-up
             self._drawn = True
             self.render_preview()
+
+    def open_file(self, path) -> None:        # tests replace this
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
 
     def open_folder(self, path) -> None:      # tests replace this
         open_folder(path)

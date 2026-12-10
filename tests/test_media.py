@@ -1,4 +1,6 @@
 import os
+import shutil
+from pathlib import Path
 
 import pytest
 from media_factory import photo, video
@@ -40,12 +42,8 @@ def test_other_formats_become_jpeg(tmp_path, out, name, fmt):
 
 
 def test_heic_becomes_jpeg(tmp_path, out):
-    pillow_heif = pytest.importorskip("pillow_heif")
     src = tmp_path / "iphone.heic"
-    try:
-        pillow_heif.from_pillow(Image.new("RGB", (300, 200), "red")).save(src)
-    except Exception as e:  # noqa: BLE001 - some builds can read HEIC but not write it
-        pytest.skip(f"can't write HEIC here: {e}")
+    shutil.copy(Path(__file__).parent / "fixtures" / "iphone.heic", src)   # a 300×200 red iPhone photo
     r = fix(src, PostType.PHOTO, out, SMALL)
     assert r.changes == ["converted HEIF to JPEG"]
     with Image.open(r.path) as img:

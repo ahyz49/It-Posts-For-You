@@ -66,5 +66,8 @@ up themselves. No Claude or other AI is needed to run it.
 - 2026-12-09: Media that doesn't fit is fixed automatically.
 - 2026-12-09: Mobile deferred to a later cloud/paid stage.
 - 2026-12-09: Windows 10/11 only; interface in English.
+- 2026-12-10: For the friend beta, friends use the owner's Facebook app as Testers instead of
+  making their own; the owner gives each one a private invite code (App ID + secret). Their own-app
+  route stays in the wizard.
 - 2026-12-09: Installer is unsigned during free testing. Friends see a SmartScreen
   warning (More info → Run anyway). Code signing comes with the paid version.

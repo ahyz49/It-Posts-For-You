@@ -1,3 +1,94 @@
+# Phase 4: Friend beta (current)
+
+**Goal:** 2–3 friends install the app, connect their own Pages through the owner's Facebook app
+using a private invite code, run it for two weeks, and every problem they hit is fixed and released.
+
+**How it fits together:** the owner adds each friend as a **Tester** on the owner's Meta app
+(App Roles; testers can't change the app's settings) and gives them an **invite code**: one line
+made by the owner's copy of the app that holds the App ID and App Secret. The friend pastes it into
+the wizard, which skips "create your app" and the ID/secret step and goes straight to the token
+step. Facebook only gives a long-lasting Page connection when the App Secret is sent with the
+token, so the secret has to reach the friend; the code just makes that one paste instead of two.
+Fixes during the beta go out as GitHub Releases, which the friends' copies announce.
+
+**Decided (2026-12-10):** friends use the owner's app (not their own); the secret travels as a
+private invite code.
+
+## Tasks
+- [ ] 1. **Pre-flight checks (owner, no code):** (a) open one post the app made on your Page in a
+  private/incognito window while logged out: it must be visible to the public (Meta says data an
+  app makes in development mode can be visible only to people with a role on the app; if your posts
+  are hidden, stop: the plan changes). (b) Note which Windows version you have (10 or 11) so one
+  friend can cover the other. (c) Pick the 2–3 friends and check each has a Facebook account that
+  manages their Page.
+  *Verify:* you tell me "visible", your Windows version, and how many friends.
+- [ ] 2. **Invite codes:** `itposts/invite.py`: `make(app_id, secret, from_name)` →
+  `ITPOSTS-INVITE-1:<base64url JSON>.<checksum>`; `read(code)` → (app_id, secret, from_name) or a
+  plain error ("This code is incomplete: ask for it again"); tolerant of spaces/line breaks from
+  chat apps; the secret is registered with the log redactor on both sides and never logged; the
+  code itself is treated as a secret (redacted too).
+  *Verify:* unit tests: round trip, cut-off code, typo (checksum), wrong prefix, extra spaces,
+  redaction in log output.
+- [ ] 3. **"Invite a friend" in Settings:** a button (enabled only when a Page is connected and
+  the App Secret is in Credential Manager) opens a dialog: what the code gives away and to whom
+  only, the code in a hidden box with **Show** and **Copy**, the clipboard cleared after 2 minutes
+  if it still holds the code, and the 3 steps for you (add them as Tester in App Roles, send the
+  code privately, delete the message once they're connected).
+  *Verify:* pytest-qt tests (disabled without a secret; copy puts the code on the clipboard and it's
+  cleared by the timer; nothing secret in the log); by hand on Linux offscreen screenshot.
+- [ ] 4. **Wizard "I have an invite code" path:** Welcome page offers "Use an invite code from a
+  friend" next to "Make my own Facebook app"; an Invite page reads the code (plain errors), fills in
+  the App ID and secret, says whose app it is, and jumps to the token step; the token step's text
+  for invited friends: accept the Tester invitation (developers.facebook.com → Requests), register
+  as a Meta developer if Facebook asks (free), choose the owner's app in Graph API Explorer. Reset
+  and reconnect from the Pages screen work the same way.
+  *Verify:* pytest-qt tests for both paths and every bad code; existing wizard tests still pass.
+- [ ] 5. **Problem report:** Settings → Help → **Save a problem report** writes
+  `IT-Posts-problem-report-<date>.zip` to the Desktop and shows it in Explorer: the last 7 days of
+  logs (already redacted, redacted again), `crash.log`, app and Windows version, settings.json (no
+  secrets live there), counts of Pages/queues/items/slots and the last 50 activity lines, and the
+  self-test result. Nothing is sent anywhere; the friend sends the file to the owner themselves.
+  *Verify:* tests build a report from a fake home with a planted token and App Secret and check
+  neither appears anywhere in the zip; the zip opens.
+- [ ] 6. **Guides and release 0.21.0:** `docs/beta/owner.md` (adding a Tester in App Roles, making
+  and sending the invite code, what to ask friends for when something breaks, the two-week
+  check-in list, what to do after the beta); `docs/friend-guide.md` gets the invite-code route
+  (and loses "never send your secret to whoever gave you this app" for that route, keeping
+  "never post it publicly"); `CHANGELOG.md` 0.21.0; version bump; you publish it with **Actions →
+  Release → Run workflow**.
+  *Verify:* CI and the Release run pass; Releases shows 0.21.0.
+- [ ] 7. **Your test (`docs/testing/08-friend-beta.md`):** your installed 0.20.0 announces 0.21.0
+  (the first real update notice) and updates in place; make an invite code; act as a friend in
+  Windows Sandbox (or a second Windows user account): install, use the code, connect your own Page
+  (you're an admin, so it works like a tester), post one test item, save a problem report and check
+  it holds no secrets; then the tester invite flow with one real friend.
+  *Verify:* you run 08 and it passes.
+- [ ] 8. **The beta (two weeks):** each friend follows the friend guide with their code; day 1, 3,
+  7 and 14 check-ins from `docs/beta/owner.md`; every problem goes into `docs/beta/log.md` (who,
+  what, report file, fix, version) and is fixed as its own small task with a release; the friend
+  guide is updated with whatever confused people.
+  *Verify:* 2–3 friends ran it for 14 days, every logged problem is fixed or written up as a known
+  limit, guide updated; ROADMAP Phase 4 ticked.
+
+## Risks and open questions
+- **Posts may be hidden in development mode.** Meta says data made by a development-mode app may
+  be visible only to people with a role on the app. Task 1 checks this on your Page before anything
+  else; if posts are hidden, friends' audiences couldn't see them and the app would need App
+  Review / Live mode (Phase 5) or friends would need their own apps.
+- **The secret leaves your PC.** Anyone holding it can act as your app (not as you or your Pages).
+  Send codes only privately, delete the messages, and keep testers to people you trust. Resetting
+  the secret after the beta may disconnect everyone using your app: check what Meta says before
+  doing it (open question, answered in `docs/beta/owner.md`).
+- **Meta's tester terms:** testers are meant to be people testing your app on your behalf. That
+  fits a two-week beta; long-term use by friends belongs to the paid "Log in with Facebook" route
+  (Phase 5).
+- **Graph API Explorer for testers:** a friend may have to register as a Meta developer (free,
+  needs a phone number) before Explorer lets them pick your app. Unconfirmed until the first friend
+  tries; the wizard text covers both cases.
+- **Up to 50 testers** on an app not linked to a business portfolio: no limit for this beta.
+- **Windows coverage:** only one of Windows 10/11 is covered by your PC; one friend should have the
+  other.
+
 # Phase 3: Windows installer and updates (complete, 2026-12-10)
 
 **Goal:** friends install the app with a double-click on Windows 10/11, it starts with Windows,

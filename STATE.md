@@ -62,9 +62,10 @@
   Run workflow on 2026-12-10; the app's update checker sees it.
 - **Phase 3 done:** the owner ran `docs/testing/07-installer.md` on their PC and it passed
   (2026-12-10). PLANNING Phase 3 and ROADMAP Phase 3 ticked.
-- **Next step:** plan Phase 4 (friend beta). Decide first how friends connect their Pages: the
-  owner's Meta app is in development mode, so either the owner adds each friend as a tester, or
-  each friend creates their own Meta app with the wizard.
+- **Phase 4 planned (2026-12-10):** friend beta, 8 tasks in PLANNING.md. Decided: friends use the
+  owner's Meta app as Testers; the App ID + secret reach them as a private invite code.
+- **Next step:** Phase 4 task 1, the owner's pre-flight checks (are the app's posts visible to the
+  public while the Meta app is in development mode; Windows version; which friends).
 - **Owner reminder:** an old daily 17:45 photo test slot (queue 'Test') was still on; told them to remove it.
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at

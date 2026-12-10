@@ -14,11 +14,11 @@ Done when:
 ## Phase 2: Desktop app
 Goal: a non-technical person can do everything from windows and drop-downs.
 Done when:
-- [ ] Setup wizard: create the Facebook app (guided), connect Pages, health check
-- [ ] Content library: add files and text, organise queues, preview fixed media
-- [ ] Schedule screen: weekday and time drop-downs, target Pages, post type, queue
-- [ ] Calendar/queue view: upcoming posts, with edit, skip and post-now
-- [ ] Activity log, Windows notifications, system tray, start with Windows
+- [x] Setup wizard: create the Facebook app (guided), connect Pages, health check
+- [x] Content library: add files and text, organise queues, preview fixed media
+- [x] Schedule screen: weekday and time drop-downs, target Pages, post type, queue
+- [x] Calendar/queue view: upcoming posts, with edit, skip and post-now
+- [x] Activity log, Windows notifications, system tray, start with Windows
 
 ## Phase 3: Windows installer and updates
 Goal: friends can install it with a double-click.

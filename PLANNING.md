@@ -93,7 +93,7 @@ how they look is checked by you with screenshots.
   background, backgrounds folder, start with Windows, pop-up for every post, about + data folder),
   `startup.py` (HKCU Run entry, kept up to date at each start; `--background` starts in the tray).
   Owner's test passed.
-- [ ] 10. **Polish and walkthrough:** plain-language error dialogs, empty-state hints on every
+- [x] 10. **Polish and walkthrough:** plain-language error dialogs, empty-state hints on every
   screen ("No queues yet: add one"), a crash handler that logs and shows a friendly message,
   keyboard shortcuts, sensible tab order; a full walkthrough guide
   (`docs/testing/06-desktop-app.md`) that you run start to finish.
@@ -105,7 +105,7 @@ how they look is checked by you with screenshots.
   Ctrl+Q with a question first, and per-screen keys such as Ctrl+N, Enter, Space, Delete, Ctrl+Z;
   Delete only acts in the list that has the keyboard), hints inside every empty list and table,
   Home names the next setup step, Tab goes from each list to its buttons. Walkthrough:
-  `docs/testing/06-desktop-app.md`.
+  `docs/testing/06-desktop-app.md`. Owner's test passed (walkthrough run start to finish).
 
 ## Risks and open questions
 - **Two threads, one database:** the window and the scheduler use separate SQLite connections in

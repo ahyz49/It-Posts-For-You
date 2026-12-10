@@ -1,4 +1,5 @@
-"""Settings screen: the quote-card look (with a live preview), start with Windows, pop-ups, about.
+"""Settings screen: the quote-card look (with a live preview), start with Windows, pop-ups,
+inviting friends, about.
 
 Every change is saved at once to settings.json; nothing secret is kept there.
 """
@@ -11,7 +12,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import shiboken6
-from PySide6.QtCore import Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QStandardPaths, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QImage, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -137,6 +138,17 @@ class SettingsScreen(Screen):
         rbox.addWidget(self.update_note)
         self.layout_.addWidget(running)
 
+        friends = QGroupBox("Friends")
+        fbox = QHBoxLayout(friends)
+        self.invite_note = label("", "hint")
+        self.invite_note.setWordWrap(True)
+        fbox.addWidget(self.invite_note, 1)
+        self.invite_button = QPushButton("Invite a friend")
+        self.invite_button.setToolTip("Make a code that lets a friend connect their Page through your app")
+        self.invite_button.clicked.connect(self.invite_friend)
+        fbox.addWidget(self.invite_button)
+        self.layout_.addWidget(friends)
+
         about = QGroupBox("About")
         abox = QHBoxLayout(about)
         self.version_label = QLabel(f"{APP_NAME} {__version__}\n{license.current().description}")
@@ -149,6 +161,11 @@ class SettingsScreen(Screen):
         self.shortcuts_button.setToolTip("F1")
         self.shortcuts_button.clicked.connect(self.shortcuts_requested.emit)
         abox.addWidget(self.shortcuts_button)
+        self.report_button = QPushButton("Save a problem report")
+        self.report_button.setToolTip("Saves a zip on your Desktop to send to whoever helps you. "
+                                      "Nothing secret goes in it and nothing is sent by itself.")
+        self.report_button.clicked.connect(self.save_report)
+        abox.addWidget(self.report_button)
         self.data_button = QPushButton("Open data folder")
         self.data_button.setToolTip(str(paths.app_dir()))
         abox.addWidget(self.data_button)
@@ -185,6 +202,58 @@ class SettingsScreen(Screen):
         self.update_note.setVisible(True)
         self.check_now_button.setEnabled(text != "Checking…")
 
+    # inviting a friend ----------------------------------------------------------------------
+    def _invite_state(self) -> tuple[bool, str]:
+        s = paths.Settings.load()
+        if s.invited_by:
+            return False, (f"You're using {s.invited_by}'s Facebook app. Only its owner can invite "
+                           "people to it.")
+        if not s.fb_app_id or not self.store.list_pages():
+            return False, "Connect your Page first (Pages screen); then you can invite friends to your app."
+        return True, ("Let a friend post to their own Page through your Facebook app: they get a "
+                      "private code to paste into their setup window.")
+
+    def invite_friend(self) -> None:
+        ok, _ = self._invite_state()
+        if not ok:
+            return
+        s = paths.Settings.load()
+        try:
+            secret = self.ctx.vault.get_app_secret()
+        except Exception as e:  # noqa: BLE001 - shown in plain words
+            self.tell("Invite a friend", f"Couldn't read your saved App Secret. {plain_error(e)}")
+            return
+        if not secret:
+            self.tell("Invite a friend", "Your App Secret isn't saved on this PC. Reconnect your Page "
+                      "(Pages → Reconnect) with your App ID and App Secret, then try again.")
+            return
+        self.show_invite(s.fb_app_id, secret, s.brand_name)
+
+    def show_invite(self, app_id: str, secret: str, name: str) -> None:   # tests replace this
+        from itposts.app.invite_dialog import InviteDialog
+
+        InviteDialog(app_id, secret, name, self).exec()
+
+    # problem report -------------------------------------------------------------------------
+    def report_folder(self) -> Path:          # tests replace this
+        desktop = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation)
+        return Path(desktop) if desktop else Path.home()
+
+    def save_report(self) -> None:
+        from itposts import report
+
+        try:
+            out = report.build(self.store, self.report_folder(),
+                               secrets=report.vault_secrets(self.ctx.vault, self.store))
+        except Exception as e:  # noqa: BLE001 - shown in plain words
+            log.exception("problem report failed")
+            self.tell("Problem report", f"Couldn't save the report. {plain_error(e)}")
+            return
+        self.tell("Problem report", f"Saved on your Desktop as {out.name}.\n\nSend that file to whoever "
+                  "helps you with the app, with a line about what went wrong. It holds the app's "
+                  "recent logs and settings, but no passwords, App Secret or Page connections.")
+        self.open_folder(out.parent)
+
     def open_file(self, path) -> None:        # tests replace this
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
 
@@ -192,6 +261,9 @@ class SettingsScreen(Screen):
         open_folder(path)
 
     def refresh(self) -> None:
+        ok, text = self._invite_state()
+        self.invite_button.setEnabled(ok)
+        self.invite_note.setText(text)
         n = len(backgrounds())
         self.backgrounds_note.setText(f"{n} photo(s) used behind quote cards." if n else
                                       "Empty: a background is drawn. Put your own photos there to use them.")

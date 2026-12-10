@@ -15,48 +15,61 @@ Fixes during the beta go out as GitHub Releases, which the friends' copies annou
 private invite code.
 
 ## Tasks
-- [ ] 1. **Pre-flight checks (owner, no code):** (a) open one post the app made on your Page in a
-  private/incognito window while logged out: it must be visible to the public (Meta says data an
+- [ ] 1. **Pre-flight checks (owner, no code):** *(Windows 10 noted 2026-12-10.)* (a) open one
+  post the app made on your Page in a private/incognito window while logged out: it must be visible to the public (Meta says data an
   app makes in development mode can be visible only to people with a role on the app; if your posts
   are hidden, stop: the plan changes). (b) Note which Windows version you have (10 or 11) so one
   friend can cover the other. (c) Pick the 2–3 friends and check each has a Facebook account that
   manages their Page.
   *Verify:* you tell me "visible", your Windows version, and how many friends.
-- [ ] 2. **Invite codes:** `itposts/invite.py`: `make(app_id, secret, from_name)` →
+- [x] 2. **Invite codes:** `itposts/invite.py`: `make(app_id, secret, from_name)` →
   `ITPOSTS-INVITE-1:<base64url JSON>.<checksum>`; `read(code)` → (app_id, secret, from_name) or a
   plain error ("This code is incomplete: ask for it again"); tolerant of spaces/line breaks from
   chat apps; the secret is registered with the log redactor on both sides and never logged; the
   code itself is treated as a secret (redacted too).
   *Verify:* unit tests: round trip, cut-off code, typo (checksum), wrong prefix, extra spaces,
   redaction in log output.
-- [ ] 3. **"Invite a friend" in Settings:** a button (enabled only when a Page is connected and
+  *Done (code):* `itposts/invite.py`, log redacts `ITPOSTS-INVITE-1:…` even when not registered;
+  `tests/test_invite.py`.
+- [x] 3. **"Invite a friend" in Settings:** a button (enabled only when a Page is connected and
   the App Secret is in Credential Manager) opens a dialog: what the code gives away and to whom
   only, the code in a hidden box with **Show** and **Copy**, the clipboard cleared after 2 minutes
   if it still holds the code, and the 3 steps for you (add them as Tester in App Roles, send the
   code privately, delete the message once they're connected).
   *Verify:* pytest-qt tests (disabled without a secret; copy puts the code on the clipboard and it's
   cleared by the timer; nothing secret in the log); by hand on Linux offscreen screenshot.
-- [ ] 4. **Wizard "I have an invite code" path:** Welcome page offers "Use an invite code from a
+  *Done (code):* `app/invite_dialog.py`, Settings → Friends. The secret is read from Credential
+  Manager only when the button is clicked (not on every refresh). Friends who joined with a code
+  can't pass it on (`settings.invited_by`). Settings now scrolls: it had grown taller than a
+  768-pixel screen.
+- [x] 4. **Wizard "I have an invite code" path:** Welcome page offers "Use an invite code from a
   friend" next to "Make my own Facebook app"; an Invite page reads the code (plain errors), fills in
   the App ID and secret, says whose app it is, and jumps to the token step; the token step's text
   for invited friends: accept the Tester invitation (developers.facebook.com → Requests), register
   as a Meta developer if Facebook asks (free), choose the owner's app in Graph API Explorer. Reset
   and reconnect from the Pages screen work the same way.
   *Verify:* pytest-qt tests for both paths and every bad code; existing wizard tests still pass.
-- [ ] 5. **Problem report:** Settings → Help → **Save a problem report** writes
+  *Done (code):* Welcome has three choices; `InvitePage` → token step with the owner's name; the
+  wizard saves `invited_by` and clears it when the user switches to their own app.
+- [x] 5. **Problem report:** Settings → Help → **Save a problem report** writes
   `IT-Posts-problem-report-<date>.zip` to the Desktop and shows it in Explorer: the last 7 days of
   logs (already redacted, redacted again), `crash.log`, app and Windows version, settings.json (no
   secrets live there), counts of Pages/queues/items/slots and the last 50 activity lines, and the
   self-test result. Nothing is sent anywhere; the friend sends the file to the owner themselves.
   *Verify:* tests build a report from a fake home with a planted token and App Secret and check
   neither appears anywhere in the zip; the zip opens.
-- [ ] 6. **Guides and release 0.21.0:** `docs/beta/owner.md` (adding a Tester in App Roles, making
+  *Done (code):* `itposts/report.py`; button in Settings → About. The self-test isn't run from
+  inside the app (it swaps the data folder, unsafe while posting runs); quick checks (database,
+  ffmpeg, HEIC) instead.
+- [x] 6. **Guides and release 0.21.0:** `docs/beta/owner.md` (adding a Tester in App Roles, making
   and sending the invite code, what to ask friends for when something breaks, the two-week
   check-in list, what to do after the beta); `docs/friend-guide.md` gets the invite-code route
   (and loses "never send your secret to whoever gave you this app" for that route, keeping
   "never post it publicly"); `CHANGELOG.md` 0.21.0; version bump; you publish it with **Actions →
   Release → Run workflow**.
   *Verify:* CI and the Release run pass; Releases shows 0.21.0.
+  *Done (code):* `docs/beta/owner.md`, `docs/beta/log.md`, friend guide, CHANGELOG 0.21.0,
+  version 0.21.0, owner's test `docs/testing/08-friend-beta.md` (task 7) written.
 - [ ] 7. **Your test (`docs/testing/08-friend-beta.md`):** your installed 0.20.0 announces 0.21.0
   (the first real update notice) and updates in place; make an invite code; act as a friend in
   Windows Sandbox (or a second Windows user account): install, use the code, connect your own Page

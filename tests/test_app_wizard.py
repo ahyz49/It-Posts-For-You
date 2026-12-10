@@ -4,10 +4,10 @@ import pytest
 from fakegraph import FakeGraph
 from test_facebook_connect import APP_ID, APP_SECRET, SHORT, happy_graph, one_page_of_accounts
 
-from itposts import db, log, paths
+from itposts import db, invite, log, paths
 from itposts.app.context import AppContext
 from itposts.app.window import MainWindow
-from itposts.app.wizard import CREATE, DETAILS, DONE, PICK, TOKEN, SetupWizard
+from itposts.app.wizard import CREATE, DETAILS, DONE, INVITE, PICK, TOKEN, WELCOME, SetupWizard
 from itposts.facebook.graph import GraphClient
 from itposts.vault import Vault
 
@@ -172,3 +172,97 @@ def test_add_pages_on_the_pages_screen_opens_the_wizard(env, tmp_path, qtbot):
     wizard.reject()
     qtbot.waitUntil(lambda: win.wizard is None, timeout=2000)
     assert not wizard.isVisible()
+
+
+# ---------------------------------------------------------------- invite codes
+
+
+def go_to_invite(w):
+    w.page(WELCOME).use_invite.setChecked(True)
+    w.next()
+    assert w.currentId() == INVITE
+    return w.page(INVITE)
+
+
+def test_invite_code_connects_through_the_friends_app(env, qtbot):
+    w = env.wizard()
+    page = go_to_invite(w)
+    assert not page.isComplete()
+    page.code.setText("Here it is:\n" + invite.make(APP_ID, APP_SECRET, "Ahmad") + "\n")
+    assert page.isComplete() and "Ahmad's Facebook app" in page.status.text()
+    w.next()
+    assert w.currentId() == TOKEN                  # skipped creating an app and the ID/secret step
+    assert "Ahmad" in w.page(TOKEN).steps.text()
+    env.submit_token(w)
+    assert w.currentId() == PICK
+    exchange = next(c for c in env.fake.calls if c["path"] == "oauth/access_token")
+    assert exchange["params"]["client_id"] == APP_ID
+    assert exchange["params"]["client_secret"] == APP_SECRET
+    w.next()
+    assert w.currentId() == DONE
+    qtbot.waitUntil(lambda: not w.page(DONE).checking, timeout=5000)
+    s = paths.Settings.load()
+    assert (s.fb_app_id, s.invited_by) == (APP_ID, "Ahmad")
+    assert env.vault.get_app_secret() == APP_SECRET
+    w.accept()
+    assert w.page(INVITE).code.text() == "" and w.invite is None
+
+
+@pytest.mark.parametrize("code, says", [
+    ("hello", "isn't an invite code"),
+    ("ITPOSTS-INVITE-1:abcdefgh", "incomplete"),
+])
+def test_bad_invite_codes_are_explained(env, code, says):
+    w = env.wizard()
+    page = go_to_invite(w)
+    page.code.setText(code)
+    assert not page.isComplete() and says in page.status.text()
+    full = invite.make(APP_ID, APP_SECRET)
+    page.code.setText(full[:-2])                   # cut off in a chat app
+    assert not page.isComplete() and "incomplete" in page.status.text()
+    page.code.setText(full)
+    assert page.isComplete() and "your friend's" in page.status.text()
+
+
+def test_going_back_from_an_invite_to_own_app_uses_own_steps(env):
+    w = env.wizard()
+    page = go_to_invite(w)
+    page.code.setText(invite.make(APP_ID, APP_SECRET, "Ahmad"))
+    w.next()
+    assert w.currentId() == TOKEN
+    w.back()
+    w.back()
+    assert w.currentId() == WELCOME
+    w.page(WELCOME).own_app.setChecked(True)
+    w.next()
+    assert w.currentId() == CREATE
+    assert w.invite is None
+    w.next()
+    w.next()
+    assert w.currentId() == TOKEN
+    assert "Ahmad" not in w.page(TOKEN).steps.text()
+
+
+def test_own_app_after_an_invite_clears_invited_by(env, qtbot):
+    paths.Settings(fb_app_id="999", invited_by="Ahmad").save()
+    w = env.wizard()
+    w.page(WELCOME).own_app.setChecked(True)
+    env.go_to_token(w)
+    env.submit_token(w)
+    w.next()
+    qtbot.waitUntil(lambda: not w.page(DONE).checking, timeout=5000)
+    s = paths.Settings.load()
+    assert (s.fb_app_id, s.invited_by) == (APP_ID, "")
+
+
+def test_reconnecting_through_a_friends_app_keeps_invited_by(env, qtbot):
+    paths.Settings(fb_app_id=APP_ID, invited_by="Ahmad").save()
+    env.vault.set_app_secret(APP_SECRET)
+    w = env.wizard()
+    assert w.page(WELCOME).have_app.isChecked()
+    w.next()
+    w.next()
+    env.submit_token(w)
+    w.next()
+    qtbot.waitUntil(lambda: not w.page(DONE).checking, timeout=5000)
+    assert paths.Settings.load().invited_by == "Ahmad"

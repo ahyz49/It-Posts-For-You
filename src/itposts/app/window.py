@@ -9,11 +9,13 @@ from pathlib import Path
 from PySide6.QtCore import QSettings, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
+    QFrame,
     QHBoxLayout,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
     QMessageBox,
+    QScrollArea,
     QStackedWidget,
     QWidget,
 )
@@ -78,6 +80,17 @@ def app_icon() -> QIcon:
     return QIcon(str(ASSETS / ("icon.ico" if (ASSETS / "icon.ico").exists() else "icon.png")))
 
 
+SCROLLING = {"Settings"}     # taller than a small laptop screen: scrolls instead of growing the window
+
+
+def _scrolling(screen: QWidget) -> QScrollArea:
+    area = QScrollArea()
+    area.setWidget(screen)
+    area.setWidgetResizable(True)
+    area.setFrameShape(QFrame.Shape.NoFrame)
+    return area
+
+
 class MainWindow(QMainWindow):
     hidden_to_tray = Signal()   # the close button was used while a tray icon keeps the app running
     closing = Signal()          # the window really closes (no tray): the app should quit
@@ -103,7 +116,7 @@ class MainWindow(QMainWindow):
             QListWidgetItem(name, self.sidebar)
             screen = cls(store, self.ctx)
             self.screens[name] = screen
-            self.stack.addWidget(screen)
+            self.stack.addWidget(_scrolling(screen) if name in SCROLLING else screen)
         self.sidebar.currentRowChanged.connect(self._show_row)
         self.wizard = None
         self.screens["Pages"].wizard_requested.connect(self.open_wizard)
@@ -207,7 +220,7 @@ class MainWindow(QMainWindow):
     def _refresh_current(self) -> None:
         if not self.isVisible():             # hidden in the tray: brought up to date when shown
             return
-        self.stack.currentWidget().refresh()
+        self.screens[self.current()].refresh()
         self.update_badge()
 
     def showEvent(self, event) -> None:  # noqa: N802 - Qt's name
@@ -231,7 +244,7 @@ class MainWindow(QMainWindow):
         if row < 0:
             return
         self.stack.setCurrentIndex(row)
-        self.stack.currentWidget().refresh()
+        self.screens[self.current()].refresh()
 
     def bring_to_front(self) -> None:
         """Show the window on top, un-minimized; a maximized window stays maximized."""

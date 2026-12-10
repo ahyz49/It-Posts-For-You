@@ -5,6 +5,7 @@ schedule you choose. It runs on your PC. Your content and your Facebook connecti
 PC; nothing goes through anyone else's server.
 
 **You need:** a Windows 10 or 11 PC, a Facebook Page you manage, and about 20 minutes, once.
+If a friend gave you this app, they may also have sent you an **invite code**: keep it handy.
 
 ## 1. Install
 
@@ -18,15 +19,28 @@ PC; nothing goes through anyone else's server.
 
 ## 2. Connect your Page (the app guides you)
 
-The first time it opens, a setup window walks you through it step by step:
+The first time it opens, a setup window walks you through it step by step. Choose one way:
+
+**With an invite code from a friend** (they let you use their Facebook app):
+
+- your friend adds you to their Facebook app as a **Tester**. Accept it at
+  [developers.facebook.com/requests](https://developers.facebook.com/requests/) while logged in to
+  Facebook (if Facebook asks you to register as a developer first, do it: it's free);
+- choose **I have an invite code from a friend** and paste the code;
+- get a **token** from Facebook's Graph API Explorer (choose your friend's app there), tick your
+  Page, paste the token in;
+- tick the Page(s) to post to. The app checks that each one works.
+
+**With your own Facebook app:**
 
 - make your own free **Facebook app** on developers.facebook.com (a few clicks, no review);
 - copy its **App ID** and **App Secret** into the setup window;
 - get a **token** from Facebook's Graph API Explorer, tick your Page, paste the token in;
 - tick the Page(s) to post to. The app checks that each one works.
 
-Your App Secret and Page connection are stored in **Windows Credential Manager**. **Never send
-them to anyone, not even to whoever gave you this app.**
+The App Secret and your Page connection are stored in **Windows Credential Manager**. An invite
+code contains your friend's App Secret: **keep it private**, never post it anywhere, and delete the
+message once you're connected. If you made your own app, never send its App Secret to anyone.
 
 ## 3. Add content and posting times
 
@@ -56,9 +70,10 @@ updates the app and keeps everything you set up.
 ## If something goes wrong
 
 - **Pages** screen shows whether each Page works, and **Reconnect** fixes an expired connection.
-- To get help, open **Activity → Open log folder** and send the file `itposts.log`. Secrets are
-  blanked out in it. Don't send screenshots of Facebook's developer pages, which can show your
-  App Secret or a token.
+- To get help, open **Settings → Save a problem report**. It saves a zip file on your Desktop with
+  the app's recent logs and settings (secrets are blanked out; nothing is sent by itself). Send
+  that file, with a line about what went wrong, to whoever gave you the app. Don't send
+  screenshots of Facebook's developer pages, which can show an App Secret or a token.
 
 ## Uninstall
 

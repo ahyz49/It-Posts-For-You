@@ -66,7 +66,8 @@ def settings_path() -> Path:
 class Settings:
     """App preferences. Nothing secret belongs here: tokens and the app secret go in the vault."""
 
-    fb_app_id: str = ""            # the user's own Facebook app (not secret)
+    fb_app_id: str = ""            # the Facebook app used to connect (not secret)
+    invited_by: str = ""           # set when that app is a friend's, joined with an invite code
     start_with_windows: bool = True
     notify_on_post: bool = False   # a pop-up for every successful post (problems always get one)
     dry_run: bool = False          # render and log, but publish nothing

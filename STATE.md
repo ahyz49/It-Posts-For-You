@@ -64,8 +64,14 @@
   (2026-12-10). PLANNING Phase 3 and ROADMAP Phase 3 ticked.
 - **Phase 4 planned (2026-12-10):** friend beta, 8 tasks in PLANNING.md. Decided: friends use the
   owner's Meta app as Testers; the App ID + secret reach them as a private invite code.
-- **Next step:** Phase 4 task 1, the owner's pre-flight checks (are the app's posts visible to the
-  public while the Meta app is in development mode; Windows version; which friends).
+- **Last done (Phase 4 tasks 2–6, code):** invite codes, Settings → Invite a friend, the wizard's
+  invite-code route, problem reports, owner's beta guide + log, friend guide; Settings scrolls on
+  small screens. Version 0.21.0.
+- **Owner:** Windows 10 (so a Windows 11 friend is wanted).
+- **Waiting on owner:** task 1 (are the app's posts visible to the public while the Meta app is in
+  development mode? how many friends?), then publishing 0.21.0 (Actions → Release → Run workflow)
+  and running `docs/testing/08-friend-beta.md` (task 7).
+- **Next step:** the owner's answers and test; then the two-week beta (task 8).
 - **Owner reminder:** an old daily 17:45 photo test slot (queue 'Test') was still on; told them to remove it.
 - **Network:** this cloud session now uses the personal environment "it-posts-for-you", which also
   allows developers.facebook.com (Meta's docs; they have plain-text versions at

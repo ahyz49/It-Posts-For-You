@@ -1,8 +1,10 @@
 """The setup wizard: connect Facebook Pages without PowerShell.
 
 Welcome -> Create your Facebook app -> App ID + App Secret -> token from Graph API Explorer ->
-pick Pages -> check. The Facebook calls run in the background; the App Secret and the tokens go
-straight to Windows Credential Manager (through the vault) and never into a file or the log.
+pick Pages -> check. A friend with an invite code takes Welcome -> Invite code -> token instead:
+the code carries the App ID and App Secret of the owner's app (see ``itposts.invite``).
+The Facebook calls run in the background; the App Secret and the tokens go straight to Windows
+Credential Manager (through the vault) and never into a file or the log.
 """
 
 from __future__ import annotations
@@ -11,15 +13,18 @@ from html import escape
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QCheckBox,
     QLabel,
     QLineEdit,
+    QRadioButton,
     QVBoxLayout,
     QWidget,
     QWizard,
     QWizardPage,
 )
 
+from itposts import invite
 from itposts.app import wizard_text as text
 from itposts.app.background import run_in_background
 from itposts.app.context import AppContext
@@ -32,7 +37,7 @@ from itposts.secret_input import clean, is_app_secret, is_user_token
 
 log = get_logger()
 
-WELCOME, CREATE, DETAILS, TOKEN, PICK, DONE = range(6)
+WELCOME, CREATE, DETAILS, TOKEN, PICK, DONE, INVITE = range(7)
 
 
 def _rich(html: str) -> QLabel:
@@ -58,13 +63,76 @@ class WelcomePage(QWizardPage):
         self.setSubTitle("About 10 minutes, once.")
         box = QVBoxLayout(self)
         box.addWidget(_rich(text.WELCOME))
-        self.have_app = QCheckBox("I already made my Facebook app (skip the steps for creating it)")
-        self.have_app.setChecked(has_app)
-        box.addWidget(self.have_app)
+        self.own_app = QRadioButton("Make my own Facebook app (a few clicks on Facebook's website)")
+        self.have_app = QRadioButton("My Facebook app is already made (skip the steps for creating it)")
+        self.use_invite = QRadioButton("I have an invite code from a friend (use their Facebook app)")
+        self.choice = QButtonGroup(self)
+        for b in (self.own_app, self.have_app, self.use_invite):
+            self.choice.addButton(b)
+            box.addWidget(b)
+        (self.have_app if has_app else self.own_app).setChecked(True)
         box.addStretch(1)
 
     def nextId(self) -> int:  # noqa: N802 - Qt's name
+        if self.use_invite.isChecked():
+            return INVITE
         return DETAILS if self.have_app.isChecked() else CREATE
+
+    def validatePage(self) -> bool:  # noqa: N802 - Qt's name
+        self.wizard().invite = None        # set again by the invite page if that's the way taken
+        return True
+
+
+class InvitePage(QWizardPage):
+    """Reads the friend's code and fills in the App ID and secret, then goes on to the token."""
+
+    def __init__(self, wizard: SetupWizard):
+        super().__init__()
+        self.w = wizard
+        self.setTitle("Your invite code")
+        self.setSubTitle("The one-line code your friend sent you.")
+        box = QVBoxLayout(self)
+        box.addWidget(_rich(text.INVITE))
+        box.addWidget(QLabel("Invite code"))
+        self.code = QLineEdit()
+        self.code.setEchoMode(QLineEdit.EchoMode.Password)
+        self.code.setPlaceholderText("paste with Ctrl+V; starts with ITPOSTS-INVITE-1:")
+        box.addWidget(self.code)
+        self.status = _note()
+        box.addWidget(self.status)
+        box.addStretch(1)
+        self.code.textChanged.connect(self._changed)
+        self.read: invite.Invite | None = None
+
+    def _changed(self) -> None:
+        self.read = None
+        value = self.code.text()
+        if not value.strip():
+            self.status.setText("")
+        else:
+            try:
+                self.read = invite.read(value)
+            except invite.InviteError as e:
+                self.status.setText("✖ " + str(e))
+            else:
+                who = escape(self.read.from_name) if self.read.from_name else "your friend"
+                self.status.setText(f"✔ Code accepted: you'll post through {who}'s Facebook app.")
+        self.completeChanged.emit()
+
+    def isComplete(self) -> bool:  # noqa: N802 - Qt's name
+        return self.read is not None
+
+    def validatePage(self) -> bool:  # noqa: N802 - Qt's name
+        if self.read is None:
+            return False
+        details: DetailsPage = self.w.page(DETAILS)
+        details.app_id.setText(self.read.app_id)
+        details.secret.setText(self.read.secret)
+        self.w.invite = self.read
+        return True
+
+    def nextId(self) -> int:  # noqa: N802 - Qt's name
+        return TOKEN
 
 
 class CreateAppPage(QWizardPage):
@@ -142,7 +210,8 @@ class TokenPage(QWizardPage):
         self.setTitle("Step 3: let the app post to your Page")
         self.setSubTitle("In Graph API Explorer. Click Next once the token is pasted.")
         box = QVBoxLayout(self)
-        box.addWidget(_rich(text.TOKEN))
+        self.steps = _rich(text.TOKEN)
+        box.addWidget(self.steps)
         box.addWidget(QLabel("Access Token"))
         self.token = QLineEdit()
         self.token.setEchoMode(QLineEdit.EchoMode.Password)
@@ -157,6 +226,11 @@ class TokenPage(QWizardPage):
 
     def initializePage(self) -> None:  # noqa: N802 - Qt's name
         self.found = None
+        inv = self.w.invite
+        if inv is None:
+            self.steps.setText(text.TOKEN)
+        else:
+            self.steps.setText(text.token_invited(escape(inv.from_name) if inv.from_name else "your friend"))
         self._changed()
 
     def _changed(self) -> None:
@@ -260,6 +334,9 @@ class PickPage(QWizardPage):
             self.status.setText("✖ " + plain_error(e))
             return False
         settings = self.w.settings
+        if details.app_id_value() != settings.fb_app_id or self.w.invite is not None:
+            inv = self.w.invite
+            settings.invited_by = (inv.from_name or "a friend") if inv is not None else ""
         settings.fb_app_id = details.app_id_value()
         settings.save()
         self.w.connected = [p.name for p in self.chosen()]
@@ -319,6 +396,7 @@ class SetupWizard(QWizard):
         self.ctx = ctx or AppContext()
         self.settings = self.ctx.load_settings()
         self.connected: list[str] = []
+        self.invite: invite.Invite | None = None
         try:
             self.saved_secret = self.ctx.vault.get_app_secret() or ""
         except Exception:  # noqa: BLE001 - no Credential Manager: the user pastes it again
@@ -336,6 +414,7 @@ class SetupWizard(QWizard):
         self.setPage(TOKEN, TokenPage(self))
         self.setPage(PICK, PickPage(self))
         self.setPage(DONE, DonePage(self))
+        self.setPage(INVITE, InvitePage(self))
         self.setStartId(WELCOME)
         self.finished.connect(self._forget_secrets)
 
@@ -343,4 +422,6 @@ class SetupWizard(QWizard):
         """Nothing secret stays in the window once it closes."""
         self.page(DETAILS).secret.clear()
         self.page(TOKEN).token.clear()
+        self.page(INVITE).code.clear()
         self.saved_secret = ""
+        self.invite = None

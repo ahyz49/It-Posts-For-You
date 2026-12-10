@@ -32,7 +32,7 @@ def test_every_screen_opens_from_the_sidebar(window):
     for i, (name, _) in enumerate(SCREENS):
         window.sidebar.setCurrentRow(i)
         assert window.current() == name
-        assert window.stack.currentWidget() is window.screens[name]
+        assert window.current() == name and window.screens[name].isVisible()
         assert window.screens[name].findChild(object, "heading").text() == name
 
 

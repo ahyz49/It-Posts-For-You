@@ -4,7 +4,8 @@
 ``redact`` first, which blanks out:
   * any secret registered with ``register_secret`` (the vault registers every token it touches),
   * anything that looks like a Facebook access token (they start with "EAA"),
-  * ``access_token=...`` / ``client_secret=...`` / ``fb_exchange_token=...`` values in URLs and form data.
+  * ``access_token=...`` / ``client_secret=...`` / ``fb_exchange_token=...`` values in URLs and form data,
+  * invite codes (``ITPOSTS-INVITE-1:...``), which carry the app secret.
 Task 9 builds the event stream and notifications on top of this.
 """
 
@@ -22,6 +23,7 @@ LOGGER_NAME = "itposts"
 _secrets: set[str] = set()
 _lock = threading.Lock()
 _TOKEN_RE = re.compile(r"\bEAA[A-Za-z0-9]{20,}")
+_INVITE_RE = re.compile(r"(ITPOSTS-INVITE-1:)\s*[A-Za-z0-9_\-.]{8,}", re.IGNORECASE)
 _PARAM_RE = re.compile(r"((?:access_token|client_secret|fb_exchange_token|input_token)=)[^&\s\"']+")
 
 
@@ -34,6 +36,7 @@ def register_secret(value: str) -> None:
 def redact(text: str) -> str:
     with _lock:
         known = sorted(_secrets, key=len, reverse=True)
+    text = _INVITE_RE.sub(lambda m: m.group(1) + MASK, text)
     for s in known:
         if s in text:
             text = text.replace(s, MASK)

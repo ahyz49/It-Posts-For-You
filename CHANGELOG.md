@@ -2,6 +2,20 @@
 
 Each release's section becomes its notes on the GitHub Releases page.
 
+## 0.21.0
+
+For the friend beta.
+
+- **Invite a friend:** Settings → Friends → **Invite a friend** makes a private code that lets a
+  friend connect their own Page through your Facebook app (add them as a Tester on your app first).
+  The code is hidden until you click Show, and the clipboard is cleared 2 minutes after copying.
+- **Setup with an invite code:** the setup window has a new choice, **I have an invite code from a
+  friend**, which skips making a Facebook app.
+- **Problem report:** Settings → **Save a problem report** saves a zip on your Desktop with the
+  app's recent logs and settings to send to whoever helps you. Secrets are blanked out and nothing
+  is sent by itself.
+- The Settings screen scrolls on small screens instead of making the window taller than the screen.
+
 ## 0.20.0
 
 The first version with an installer.

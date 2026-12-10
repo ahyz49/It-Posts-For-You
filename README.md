@@ -7,7 +7,7 @@ one or more Facebook Pages on a schedule you pick from drop-down menus.
 [Releases page](https://github.com/ahyz49/It-Posts-For-You/releases/latest) and follow the
 [setup guide](docs/friend-guide.md).
 
-Status: friend beta coming up (Phases 1–3 done). See `PROJECT.md`, `ROADMAP.md`, `PLANNING.md`
+Status: friend beta (Phases 1–3 done; see `docs/beta/owner.md`). See `PROJECT.md`, `ROADMAP.md`, `PLANNING.md`
 and `CHANGELOG.md`.
 
 ## Development

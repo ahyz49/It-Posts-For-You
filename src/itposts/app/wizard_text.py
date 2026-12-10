@@ -9,15 +9,16 @@ EXPLORER_URL = "https://developers.facebook.com/tools/explorer/"
 
 WELCOME = """
 <p>This connects the app to your Facebook Page(s). It takes about 10 minutes, once.</p>
-<p>Facebook only lets programs post to a Page through a <b>Facebook app</b>. You make your own
-(free, a few clicks), so your posts go through your own app and nobody else's.</p>
+<p>Facebook only lets programs post to a Page through a <b>Facebook app</b>. Either you make your
+own (free, a few clicks), or a friend who gave you this program lets you use theirs: they send you
+an <b>invite code</b> and add you to their app as a <i>Tester</i>.</p>
 <p>You will need:</p>
 <ul>
 <li>to be logged in to Facebook in your web browser, as someone who manages the Page;</li>
 <li>this window and your browser side by side.</li>
 </ul>
-<p>Your App Secret and the connection to each Page are kept in <b>Windows Credential Manager</b>,
-never in a file. Never send them to anyone.</p>
+<p>The App Secret and the connection to each Page are kept in <b>Windows Credential Manager</b>,
+never in a file. Never post them or an invite code anywhere public.</p>
 """
 
 CREATE_APP = f"""
@@ -60,6 +61,23 @@ below with <b>Ctrl+V</b>.</li>
 <p>The token from the Explorer only lasts about an hour; the app swaps it straight away for a
 connection that doesn&#8217;t expire.</p>
 """
+
+INVITE = """
+<p>Paste the code your friend sent you (it starts with <i>ITPOSTS-INVITE-1:</i>). It contains
+their app&#8217;s ID and secret, so keep it private and delete the message once you&#8217;re
+connected.</p>
+<p>Your friend also adds you to their Facebook app as a <b>Tester</b>. Accept that first:
+open <a href="https://developers.facebook.com/requests/">developers.facebook.com/requests</a>
+(log in with the Facebook account that manages your Page) and click <b>Confirm</b>. If Facebook
+asks you to register as a developer first, do it: it&#8217;s free.</p>
+"""
+
+
+def token_invited(owner: str) -> str:
+    """The token steps for a friend using someone else's app (``owner`` is already HTML-escaped)."""
+    return TOKEN.replace("choose your app.", f"choose <b>{owner}&#8217;s app</b> (it&#8217;s there once "
+                         "you&#8217;ve accepted the Tester invitation).")
+
 
 PICK = "<p>These are the Pages you manage. Tick the ones this app should post to.</p>"
 

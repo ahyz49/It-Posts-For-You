@@ -6,6 +6,7 @@ file needs updating. Last checked against Meta's site: December 2026.
 
 APPS_URL = "https://developers.facebook.com/apps"
 EXPLORER_URL = "https://developers.facebook.com/tools/explorer/"
+PRIVACY_URL = "https://github.com/ahyz49/It-Posts-For-You/blob/main/docs/privacy-policy.md"
 
 WELCOME = """
 <p>This connects the app to your Facebook Page(s). It takes about 10 minutes, once.</p>
@@ -33,17 +34,27 @@ Click <b>Next</b>.</li>
 <b>Next</b>, then <b>Go to dashboard</b> / <b>Create app</b>. Enter your Facebook password if asked.</li>
 <li>That&#8217;s all. The three permissions it needs already say <i>Ready for testing</i>.</li>
 </ol>
-<p><b>Don&#8217;t</b> publish the app or switch it to <i>Live</i>, and don&#8217;t become a
-<i>Tech Provider</i>: it isn&#8217;t needed, because you only post to your own Pages.</p>
+<p>You don&#8217;t need App Review or to become a <i>Tech Provider</i>: you only post to your own
+Pages. The next step switches the app to <i>Live</i>, so the public can see your posts.</p>
 """
 
-APP_DETAILS = """
+APP_DETAILS = f"""
 <p>In your app on developers.facebook.com: <b>App settings &#8594; Basic</b> (left menu).</p>
 <ul>
 <li><b>App ID</b>: the number at the top. Copy it into the first box.</li>
 <li><b>App Secret</b>: click <b>Show</b> (enter your Facebook password if asked), copy it, and paste
 it into the second box with <b>Ctrl+V</b>. It stays hidden here.</li>
 </ul>
+<p><b>Then, on the same page, make your posts public:</b></p>
+<ol>
+<li><b>Privacy Policy URL</b>: paste <i>{PRIVACY_URL}</i> (and the same link for <b>User data
+deletion</b> if it asks). Set <b>Category</b> to <i>Business and pages</i> if it&#8217;s empty.
+Click <b>Save changes</b>.</li>
+<li>Switch <b>App mode</b> from <i>Development</i> to <b>Live</b> (a switch at the top of the page,
+or <b>Publish</b> in the left menu).</li>
+</ol>
+<p>While an app is in <i>Development</i> mode, Facebook shows its posts only to you, not to your
+followers.</p>
 """
 
 TOKEN = f"""

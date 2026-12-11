@@ -8,8 +8,9 @@ as Testers on the app and give each one a private invite code. Problems go into
 
 ## Before you start
 
-- [ ] Your posts made by the app are visible to the public (open one in a private window while
-  logged out). If they aren't, stop and tell Claude: the plan changes.
+- [x] Your Facebook app is **Live** (done 11 Dec 2026), so posts made through it are public. While
+  an app is in Development mode, Facebook shows its posts only to people with a role on the app.
+  Friends using your app don't need to do anything about this.
 - [ ] You're on the latest version (Settings → About). Friends download the same one.
 - [ ] Pick friends who manage a Facebook Page, use a Windows 10 or 11 PC that's on at posting
   times, and will tell you when something looks wrong. You're on Windows 10, so at least one

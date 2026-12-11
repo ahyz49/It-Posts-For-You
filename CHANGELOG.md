@@ -15,6 +15,12 @@ For the friend beta.
   app's recent logs and settings to send to whoever helps you. Secrets are blanked out and nothing
   is sent by itself.
 - The Settings screen scrolls on small screens instead of making the window taller than the screen.
+- **Setup fix:** the setup window now has you switch your Facebook app to **Live** (with a privacy
+  policy link). While an app is in Development mode, Facebook shows its posts only to you, not to
+  your followers. If you made your own app with an earlier version, switch it to Live now:
+  developers.facebook.com → your app → App settings → Basic → Privacy Policy URL
+  `https://github.com/ahyz49/It-Posts-For-You/blob/main/docs/privacy-policy.md` → Save, then App
+  mode → Live.
 
 ## 0.20.0
 

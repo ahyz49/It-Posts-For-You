@@ -15,7 +15,11 @@ Fixes during the beta go out as GitHub Releases, which the friends' copies annou
 private invite code.
 
 ## Tasks
-- [ ] 1. **Pre-flight checks (owner, no code):** *(Windows 10 noted 2026-12-10.)* (a) open one
+- [ ] 1. **Pre-flight checks (owner, no code):** *(Windows 10 noted 2026-12-10. (a) done
+  2026-12-11: a post made at 13:10 was hidden when logged out, because the Meta app was in
+  Development mode; the owner switched the app to Live (privacy policy `docs/privacy-policy.md`),
+  the post became public and the Page connection still checks ✔ Working. The wizard and guides now
+  say to go Live. Still open: (c) the friends.)* (a) open one
   post the app made on your Page in a private/incognito window while logged out: it must be visible to the public (Meta says data an
   app makes in development mode can be visible only to people with a role on the app; if your posts
   are hidden, stop: the plan changes). (b) Note which Windows version you have (10 or 11) so one
@@ -84,10 +88,10 @@ private invite code.
   limit, guide updated; ROADMAP Phase 4 ticked.
 
 ## Risks and open questions
-- **Posts may be hidden in development mode.** Meta says data made by a development-mode app may
-  be visible only to people with a role on the app. Task 1 checks this on your Page before anything
-  else; if posts are hidden, friends' audiences couldn't see them and the app would need App
-  Review / Live mode (Phase 5) or friends would need their own apps.
+- **Posts are hidden in development mode (confirmed, fixed).** Meta shows data made by a
+  development-mode app only to people with a role on the app. Switching the app to Live (no App
+  Review; needs a privacy policy URL) made the posts public and the connection kept working. Not yet
+  tried: getting a *new* token from Graph API Explorer while the app is Live (task 7 does it).
 - **The secret leaves your PC.** Anyone holding it can act as your app (not as you or your Pages).
   Send codes only privately, delete the messages, and keep testers to people you trust. Resetting
   the secret after the beta may disconnect everyone using your app: check what Meta says before

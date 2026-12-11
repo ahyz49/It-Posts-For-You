@@ -34,7 +34,8 @@ The first time it opens, a setup window walks you through it step by step. Choos
 **With your own Facebook app:**
 
 - make your own free **Facebook app** on developers.facebook.com (a few clicks, no review);
-- copy its **App ID** and **App Secret** into the setup window;
+- copy its **App ID** and **App Secret** into the setup window, and switch the app to **Live**
+  (the setup window shows how: without it, only you can see your posts);
 - get a **token** from Facebook's Graph API Explorer, tick your Page, paste the token in;
 - tick the Page(s) to post to. The app checks that each one works.
 

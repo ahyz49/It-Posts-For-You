@@ -72,7 +72,8 @@
   owner ("Published by It Post For You", Public) but is **hidden when logged out**: Meta hides
   data made by a Development-mode app from everyone without a role on the app. Fix being tried:
   switch the owner's Meta app to **Live** (Privacy Policy URL: docs/privacy-policy.md on GitHub).
-  If that works, the wizard's "don't switch to Live" advice must change for everyone.
+  **Done 2026-12-11 13:25: the app is Live and the 13:10 post is visible logged out.** The wizard's
+  "don't switch to Live" advice must change for everyone (own-app route too).
 - **Waiting on owner:** task 1 (are the app's posts visible to the public while the Meta app is in
   development mode? how many friends?), then publishing 0.21.0 (Actions → Release → Run workflow)
   and running `docs/testing/08-friend-beta.md` (task 7).

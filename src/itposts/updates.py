@@ -1,5 +1,10 @@
 """Is a newer version out? Reads the latest release on GitHub (the app's download page).
 
+Two ways, so a busy or rate-limited GitHub doesn't stop it: first GitHub's API (which names the
+Setup file), and if that refuses (it allows 60 requests an hour per internet address, and many
+homes share one address), the releases page itself, whose "latest" link redirects to the newest
+release's tag.
+
 At most once a day (``due``), in the background. Nothing about the user is sent: it is a plain
 download of public release information, the same as opening the releases page in a browser.
 Results are kept in the database state, so the window knows about an update after a restart
@@ -11,6 +16,7 @@ from __future__ import annotations
 import json
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -28,6 +34,7 @@ LATEST = "update.latest"            # "<version> <download url>" of the newest r
 NOTIFIED = "update.notified"        # the version already announced with a pop-up
 
 Fetch = Callable[[str], bytes]
+Resolve = Callable[[str], str]      # a URL -> where it redirects to
 
 
 class UpdateError(Exception):
@@ -67,8 +74,54 @@ def _download(url: str) -> bytes:
         return resp.read()
 
 
-def latest(fetch: Fetch = _download) -> Release | None:
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None                                   # report the redirect instead of following it
+
+
+def _resolve(url: str) -> str:
+    """Where ``url`` redirects to (``url`` itself if it doesn't)."""
+    opener = urllib.request.build_opener(_NoRedirect)
+    req = urllib.request.Request(url, method="HEAD",
+                                 headers={"User-Agent": f"{APP_NAME.replace(' ', '')}/{__version__}"})
+    try:
+        with opener.open(req, timeout=20) as resp:
+            return resp.geturl()
+    except urllib.error.HTTPError as e:
+        if e.code in (301, 302, 303, 307, 308) and e.headers.get("Location"):
+            return urllib.parse.urljoin(url, e.headers["Location"])
+        raise
+
+
+_TAG_IN_URL = re.compile(r"^https://github\.com/" + re.escape(REPO) + r"/releases/tag/(v?\d+(?:\.\d+)*)/?$",
+                         re.IGNORECASE)
+
+
+def _latest_from_page(resolve: Resolve) -> Release | None:
+    try:
+        where = resolve(RELEASES_PAGE)
+    except urllib.error.HTTPError as e:
+        raise UpdateError(f"GitHub answered {e.code}. It will try again later.") from None
+    except (urllib.error.URLError, TimeoutError, ConnectionError, OSError, ValueError):
+        raise UpdateError("Couldn't reach GitHub. Check the internet connection.") from None
+    m = _TAG_IN_URL.match(where)
+    if m is None:
+        if where.rstrip("/").lower().endswith("/releases"):
+            return None                               # no release published yet
+        raise UpdateError("GitHub sent an answer this version doesn't understand.")
+    version = ".".join(str(n) for n in version_tuple(m.group(1)))
+    return Release(version, where)
+
+
+def latest(fetch: Fetch = _download, resolve: Resolve = _resolve) -> Release | None:
     """The newest published release, or None if there is none yet."""
+    try:
+        return _latest_from_api(fetch)
+    except UpdateError:
+        return _latest_from_page(resolve)             # the API refused or answered oddly: ask the page
+
+
+def _latest_from_api(fetch: Fetch) -> Release | None:
     try:
         data = json.loads(fetch(LATEST_URL))
     except urllib.error.HTTPError as e:

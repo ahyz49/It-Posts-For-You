@@ -26,13 +26,14 @@ class UpdateWatcher(QObject):
     FIRST_DELAY_MS = 20_000
     EVERY_MS = 3 * 60 * 60 * 1000
 
-    def __init__(self, store, fetch: updates.Fetch | None = None,
+    def __init__(self, store, fetch: updates.Fetch | None = None, resolve: updates.Resolve | None = None,
                  clock: Callable[[], datetime] = datetime.now,
                  load_settings: Callable[[], paths.Settings] = paths.Settings.load,
                  parent: QObject | None = None):
         super().__init__(parent)
         self.store, self.clock, self.load_settings = store, clock, load_settings
         self.fetch = fetch or updates._download
+        self.resolve = resolve or updates._resolve
         self.checking = False
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.maybe_check)
@@ -51,8 +52,8 @@ class UpdateWatcher(QObject):
         if not force and not (self.switched_on() and updates.due(self.store, self.clock())):
             return False
         self.checking = True
-        fetch = self.fetch
-        run_in_background(lambda: updates.latest(fetch), lambda r: self._done(r, force),
+        fetch, resolve = self.fetch, self.resolve
+        run_in_background(lambda: updates.latest(fetch, resolve), lambda r: self._done(r, force),
                           lambda e: self._failed(e, force))
         return True
 

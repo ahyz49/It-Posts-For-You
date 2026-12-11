@@ -28,6 +28,15 @@ def failing(error):
     return fetch
 
 
+def page(tag):
+    """The releases page's "latest" link, redirecting to ``tag``."""
+    return lambda url: f"https://github.com/ahyz49/It-Posts-For-You/releases/tag/{tag}"
+
+
+def no_page(url):
+    raise urllib.error.URLError("no network")
+
+
 def bump(version, by=1):
     parts = list(version_tuple(version))
     parts[1] += by
@@ -64,18 +73,66 @@ def test_latest_prefers_the_setup_file():
     (answer("latest-and-greatest"), "unusual name"),
 ])
 def test_problems_are_explained(fetch, says):
-    with pytest.raises(UpdateError, match=says):
-        updates.latest(fetch)
+    with pytest.raises(UpdateError, match="Couldn't reach GitHub"):   # the page fallback's own error
+        updates.latest(fetch, no_page)
+    with pytest.raises(UpdateError):
+        updates.latest(fetch, lambda url: "https://github.com/somewhere/else")
 
 
 def test_no_release_yet():
-    assert updates.latest(failing(urllib.error.HTTPError("u", 404, "nf", {}, io.BytesIO()))) is None
+    assert updates.latest(failing(urllib.error.HTTPError("u", 404, "nf", {}, io.BytesIO())), no_page) is None
+    assert updates.latest(failing(urllib.error.HTTPError("u", 403, "rl", {}, io.BytesIO())),
+                          lambda url: "https://github.com/ahyz49/It-Posts-For-You/releases") is None
+
+
+@pytest.mark.parametrize("api", [
+    failing(urllib.error.HTTPError("u", 403, "rate limit exceeded", {}, io.BytesIO())),
+    failing(urllib.error.HTTPError("u", 429, "too many", {}, io.BytesIO())),
+    lambda url: b'{"message": "API rate limit exceeded"}',
+])
+def test_a_refusing_api_falls_back_to_the_releases_page(api):
+    r = updates.latest(api, page("v9.1.0"))
+    assert r == Release("9.1.0", "https://github.com/ahyz49/It-Posts-For-You/releases/tag/v9.1.0")
+    with pytest.raises(UpdateError, match="GitHub answered 403"):
+        updates.latest(api, failing(urllib.error.HTTPError("u", 403, "x", {}, io.BytesIO())))
+
+
+def test_the_page_is_not_asked_when_the_api_answers():
+    def must_not(url):
+        raise AssertionError("asked the page")
+    assert updates.latest(answer("v9.0.0"), must_not).version == "9.0.0"
+
+
+def test_resolve_reads_the_redirect_without_following_it():
+    import http.server
+    import threading
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_HEAD(self):  # noqa: N802
+            if self.path == "/latest":
+                self.send_response(302)
+                self.send_header("Location", "/tag/v1.2.3")
+            else:
+                self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_port}"
+    try:
+        assert updates._resolve(base + "/latest") == base + "/tag/v1.2.3"
+        assert updates._resolve(base + "/tag/v1.2.3") == base + "/tag/v1.2.3"
+    finally:
+        server.shutdown()
 
 
 def test_only_github_links_are_used():
     body = {"tag_name": "v9.0.0", "html_url": "https://evil.example/x",
             "assets": [{"name": "Setup.exe", "browser_download_url": "https://evil.example/Setup.exe"}]}
-    assert updates.latest(lambda url: json.dumps(body).encode()).url == updates.RELEASES_PAGE
+    assert updates.latest(lambda url: json.dumps(body).encode(), no_page).url == updates.RELEASES_PAGE
 
 
 def test_once_a_day_and_one_announcement(store):
@@ -92,7 +149,7 @@ def test_once_a_day_and_one_announcement(store):
 
 
 def watcher(store, fetch, settings=None):
-    w = UpdateWatcher(store, fetch=fetch, clock=lambda: NOW,
+    w = UpdateWatcher(store, fetch=fetch, resolve=no_page, clock=lambda: NOW,
                       load_settings=lambda: settings or paths.Settings())
     seen = {"changed": 0, "announce": [], "result": []}
     w.changed.connect(lambda: seen.__setitem__("changed", seen["changed"] + 1))

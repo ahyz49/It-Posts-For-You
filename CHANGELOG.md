@@ -2,6 +2,12 @@
 
 Each release's section becomes its notes on the GitHub Releases page.
 
+## 0.21.1
+
+- **Update check fix:** "Check now" could say *GitHub answered 403*. GitHub allows only 60 such
+  checks an hour per internet address, and many homes share one address. When that happens the app
+  now reads the releases page instead, so it still finds new versions.
+
 ## 0.21.0
 
 For the friend beta.

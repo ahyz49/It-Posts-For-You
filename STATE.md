@@ -68,6 +68,11 @@
   invite-code route, problem reports, owner's beta guide + log, friend guide; Settings scrolls on
   small screens. Version 0.21.0.
 - **Owner:** Windows 10 (so a Windows 11 friend is wanted).
+- **2026-12-11 owner's test so far:** one-off photo posted at 13:10 ✔; app switched to Live, post
+  public ✔; Page still ✔ Working; 0.21.0 released and installed by hand (0.20.0's Check now was
+  covered by the overlapping preview, fixed in 0.21.0); 0.21.0's Check now got *GitHub answered
+  403* (the API's 60-an-hour limit per shared internet address) → 0.21.1 falls back to the
+  releases page's redirect. Next: publish 0.21.1, then the invite-code steps of 08.
 - **Finding (2026-12-11, task 1):** a photo posted by the app at 13:10 shows on the Page for the
   owner ("Published by It Post For You", Public) but is **hidden when logged out**: Meta hides
   data made by a Development-mode app from everyone without a role on the app. Fix being tried:

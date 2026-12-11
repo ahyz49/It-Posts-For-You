@@ -68,6 +68,11 @@
   invite-code route, problem reports, owner's beta guide + log, friend guide; Settings scrolls on
   small screens. Version 0.21.0.
 - **Owner:** Windows 10 (so a Windows 11 friend is wanted).
+- **Finding (2026-12-11, task 1):** a photo posted by the app at 13:10 shows on the Page for the
+  owner ("Published by It Post For You", Public) but is **hidden when logged out**: Meta hides
+  data made by a Development-mode app from everyone without a role on the app. Fix being tried:
+  switch the owner's Meta app to **Live** (Privacy Policy URL: docs/privacy-policy.md on GitHub).
+  If that works, the wizard's "don't switch to Live" advice must change for everyone.
 - **Waiting on owner:** task 1 (are the app's posts visible to the public while the Meta app is in
   development mode? how many friends?), then publishing 0.21.0 (Actions → Release → Run workflow)
   and running `docs/testing/08-friend-beta.md` (task 7).
